@@ -93,6 +93,7 @@ git pull
 | **ArkSD Asset** | 从方舟素材库选择素材，输出 `asset://<id>` |
 | **ArkSD Asset (Manual ID)** | 直接手填素材 ID，用于列表看不到的授权素材 |
 | **ArkSD Seedance 2.5** | Seedance 2.5 生成，含样片模式（支持 4k） |
+| **ArkSD Seedance 2.5 Frames** | 首帧 / 首尾帧生视频；两张都空时等同文生视频 |
 | **ArkSD Seedance 2.5 Flash** | 画质接近 2.5，速度约两倍、价格更低，仅 480p/720p |
 | **ArkSD Seedance 2.0** | Seedance 2.0 生成（支持 4k） |
 | **ArkSD Seedance 2.0 Fast** | 更快更便宜，仅 480p/720p |
@@ -104,6 +105,17 @@ git pull
 | **ArkSD Task List** | 浏览、自动刷新、翻页、取消任务（纯 UI） |
 | **ArkSD LLM** | 调用方舟对话接口，返回文本，最多 5 张图 |
 | **ArkSD Texts** | 把最多 10 段文本拼接成一段 |
+
+### Seedance 2.5 首帧 / 首尾帧
+
+方舟把「图生视频-首帧」「图生视频-首尾帧」「全模态参考生视频」定义为**三种互斥
+场景，不可混用**。因此首尾帧能力单独做成 **ArkSD Seedance 2.5 Frames** 节点，
+它不提供任何 `reference_*` 输入，从结构上就不可能出现冲突组合。
+
+- `first_frame` / `last_frame` 各接受一个 IMAGE 或 `asset://` / URL 字符串
+- `ratio` 固定为 `adaptive`（方舟在该场景只接受这个值），因此不提供该输入
+- 不发送 `omni_reference_task_type`，该参数仅属于参考生视频
+- 两张帧都留空时按文生视频处理，正常出片
 
 ### Seedance 2.5 Flash
 

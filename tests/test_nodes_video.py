@@ -21,7 +21,7 @@ def test_build_body_25_only_params():
     body = nodes_video.build_body(MODELS["seedance_2_5"], {
         "prompt": "a cat", "resolution": "720p", "ratio": "adaptive",
         "duration": 5, "seed": -1, "watermark": False, "generate_audio": True,
-        "images": [], "videos": [], "audios": [],
+        "images": ["https://example.com/cat.png"], "videos": [], "audios": [],
         "output_format": "mov", "draft": True, "omni_reference_task_type": "reference",
         "priority": 3,
     })
@@ -29,6 +29,26 @@ def test_build_body_25_only_params():
     assert body["draft"] is True
     assert body["omni_reference_task_type"] == "reference"
     assert body["priority"] == 3
+
+
+def test_build_body_omits_task_type_for_text_to_video():
+    body = nodes_video.build_body(MODELS["seedance_2_5"], {
+        "prompt": "a cat", "resolution": "720p", "ratio": "adaptive",
+        "duration": 5, "seed": -1, "watermark": False, "generate_audio": True,
+        "images": [], "videos": [], "audios": [],
+        "omni_reference_task_type": "reference",
+    })
+    assert "omni_reference_task_type" not in body
+
+
+def test_build_body_omits_task_type_for_auto():
+    body = nodes_video.build_body(MODELS["seedance_2_5"], {
+        "prompt": "a cat", "resolution": "720p", "ratio": "adaptive",
+        "duration": 5, "seed": -1, "watermark": False, "generate_audio": True,
+        "images": ["https://example.com/cat.png"], "videos": [], "audios": [],
+        "omni_reference_task_type": "auto",
+    })
+    assert "omni_reference_task_type" not in body
 
 
 def test_build_body_draft_forces_480p():
@@ -166,3 +186,88 @@ def test_seedance_25_flash_body_omits_unsupported_params():
     assert body["resolution"] == "720p"
     assert "draft" not in body
     assert "omni_reference_task_type" not in body
+
+
+def test_submit_and_collect_exists():
+    assert callable(nodes_video._submit_and_collect)
+
+
+def _frames_params(**overrides):
+    params = {
+        "prompt": "a cat", "resolution": "720p", "duration": 5, "seed": -1,
+        "watermark": False, "generate_audio": True,
+        "first_frame": None, "last_frame": None,
+    }
+    params.update(overrides)
+    return params
+
+
+def test_build_frames_body_text_only():
+    body = nodes_video.build_frames_body(MODELS["seedance_2_5"], _frames_params())
+    assert body["content"] == [{"type": "text", "text": "a cat"}]
+    assert "omni_reference_task_type" not in body
+
+
+def test_build_frames_body_first_frame_only():
+    body = nodes_video.build_frames_body(
+        MODELS["seedance_2_5"], _frames_params(first_frame="https://example.com/a.png")
+    )
+    images = [item for item in body["content"] if item["type"] == "image_url"]
+    assert len(images) == 1
+    assert images[0]["role"] == "first_frame"
+    assert images[0]["image_url"]["url"] == "https://example.com/a.png"
+
+
+def test_build_frames_body_first_then_last():
+    body = nodes_video.build_frames_body(
+        MODELS["seedance_2_5"],
+        _frames_params(first_frame="https://example.com/a.png", last_frame="https://example.com/b.png"),
+    )
+    roles = [item["role"] for item in body["content"] if item["type"] == "image_url"]
+    assert roles == ["first_frame", "last_frame"]
+
+
+def test_build_frames_body_ratio_is_adaptive():
+    body = nodes_video.build_frames_body(MODELS["seedance_2_5"], _frames_params())
+    assert body["ratio"] == "adaptive"
+
+
+def test_build_frames_body_never_sends_task_type():
+    body = nodes_video.build_frames_body(
+        MODELS["seedance_2_5"],
+        _frames_params(first_frame="https://example.com/a.png", omni_reference_task_type="reference"),
+    )
+    assert "omni_reference_task_type" not in body
+
+
+def test_build_frames_body_draft_forces_480p():
+    body = nodes_video.build_frames_body(
+        MODELS["seedance_2_5"], _frames_params(resolution="4k", draft=True)
+    )
+    assert body["draft"] is True
+    assert body["resolution"] == "480p"
+
+
+def test_frames_node_schema_has_no_reference_inputs():
+    schema = nodes_video.ArkSDSeedance25Frames.define_schema()
+    names = {item.id for item in schema.inputs}
+    for forbidden in ("reference_images", "reference_videos", "reference_audios", "ratio", "omni_reference_task_type"):
+        assert forbidden not in names
+
+
+def test_frames_body_with_no_frames_or_prompt_has_no_media():
+    body = nodes_video.build_frames_body(
+        MODELS["seedance_2_5"], _frames_params(prompt="", first_frame=None, last_frame=None)
+    )
+    assert [item for item in body["content"] if item["type"] != "text"] == []
+
+
+def test_normalize_images_uses_given_label_prefix(monkeypatch):
+    labels = []
+    monkeypatch.setattr(
+        nodes_video.image_utils,
+        "normalize_image",
+        lambda value, label: labels.append(label) or "data:image/png;base64,x",
+    )
+    nodes_video._normalize_images([object()], "first_frame")
+    assert labels == ["first_frame_0"]

@@ -51,6 +51,9 @@ from .constants import (
 LOGGER = logging.getLogger("arksd")
 
 TASK_TYPES = ["auto", "reference", "edit", "extend"]
+# The task types that are explicitly sent. "auto" is omitted because Ark already
+# defaults to it, and the field must be absent for non-reference generation.
+REFERENCE_TASK_TYPES = ("reference", "edit", "extend")
 OUTPUT_FORMATS = ["mp4", "mov"]
 
 
@@ -70,14 +73,14 @@ def collect_references(images, videos, audios) -> tuple[list, list, list]:
     return _sorted_slots(images), _sorted_slots(videos), _sorted_slots(audios)
 
 
-def _normalize_images(images: list) -> list:
+def _normalize_images(images: list, label: str = "reference_image") -> list:
     """Convert IMAGE tensors to data URLs and pass STRING references through."""
     result = []
     for index, value in enumerate(images):
         if isinstance(value, str):
             result.append(value)
         else:
-            result.append(image_utils.normalize_image(value, f"reference_image_{index}"))
+            result.append(image_utils.normalize_image(value, f"{label}_{index}"))
     return result
 
 
@@ -283,8 +286,55 @@ def build_body(spec, params: dict) -> dict:
 
     if spec.supports_output_format and params.get("output_format"):
         body["output_format"] = params["output_format"]
-    if spec.supports_task_type and params.get("omni_reference_task_type"):
-        body["omni_reference_task_type"] = params["omni_reference_task_type"]
+    # omni_reference_task_type only exists for omni-reference generation, so it
+    # is sent only when a reference is actually connected. Text-to-video and
+    # first-frame generation reject the field with TaskTypeConstraint. "auto"
+    # is the Ark-side default for that case, so sending nothing means auto.
+    has_reference = any(item["type"] != "text" for item in content)
+    task_type = params.get("omni_reference_task_type")
+    if spec.supports_task_type and has_reference and task_type in REFERENCE_TASK_TYPES:
+        body["omni_reference_task_type"] = task_type
+    if params.get("priority") is not None:
+        body["priority"] = int(params["priority"])
+    if params.get("execution_expires_after") is not None:
+        body["execution_expires_after"] = int(params["execution_expires_after"])
+
+    if spec.supports_draft and params.get("draft"):
+        # Ark rejects any other resolution while draft mode is on.
+        body["draft"] = True
+        body["resolution"] = DRAFT_RESOLUTION
+    return body
+
+
+def build_frames_body(spec, params: dict) -> dict:
+    """Assemble a first/last-frame request body.
+
+    Ark treats first/last-frame generation and omni-reference generation as
+    mutually exclusive, so this never sends reference content or
+    ``omni_reference_task_type``, and ``ratio`` is fixed to ``adaptive``.
+    """
+    content: list[dict] = []
+    if params.get("prompt"):
+        content.append({"type": "text", "text": params["prompt"]})
+    for role in ("first_frame", "last_frame"):
+        url = params.get(role)
+        if url:
+            content.append({"type": "image_url", "image_url": {"url": url}, "role": role})
+
+    body: dict = {
+        "model": spec.model_id,
+        "content": content,
+        "resolution": params["resolution"],
+        "ratio": "adaptive",
+        "duration": int(params["duration"]),
+        "seed": int(params["seed"]),
+        "watermark": bool(params["watermark"]),
+        "generate_audio": bool(params["generate_audio"]),
+    }
+    if params.get("return_last_frame"):
+        body["return_last_frame"] = True
+    if spec.supports_output_format and params.get("output_format"):
+        body["output_format"] = params["output_format"]
     if params.get("priority") is not None:
         body["priority"] = int(params["priority"])
     if params.get("execution_expires_after") is not None:
@@ -298,21 +348,25 @@ def build_body(spec, params: dict) -> dict:
 
 
 async def _run(spec, params: dict) -> io.NodeOutput:
-    """Submit a task and either wait for it or return the task id."""
-    api_key = config.get_api_key(params["api_key_name"])
+    """Submit a reference task and either wait for it or return the task id."""
     images = _normalize_images(params["images"])
     videos = [_normalize_video(v, i, spec) for i, v in enumerate(params["videos"])]
     audios = [_normalize_audio(a, i, spec) for i, a in enumerate(params["audios"])]
     body = build_body(spec, {**params, "images": images, "videos": videos, "audios": audios})
+    return await _submit_and_collect(spec, params, body)
 
+
+async def _submit_and_collect(spec, params: dict, body: dict) -> io.NodeOutput:
+    """Submit ``body``, then either return the task id or wait for the video."""
+    api_key = config.get_api_key(params["api_key_name"])
     LOGGER.info(
         "[ArkSD] submitting %s (resolution=%s, duration=%s, refs=%d/%d/%d)",
         body["model"],
         body["resolution"],
         body["duration"],
-        len(images),
-        len(videos),
-        len(audios),
+        len(params["images"]),
+        len(params["videos"]),
+        len(params["audios"]),
     )
     task_id = await client.create_task(api_key, body)
 
@@ -349,8 +403,8 @@ async def _run(spec, params: dict) -> io.NodeOutput:
     return io.NodeOutput(VideoFromFile(_io.BytesIO(data)), seed, task_id, last_frame)
 
 
-def _common_inputs(spec) -> list:
-    """Inputs shared by every generation node."""
+def _base_inputs(spec) -> list:
+    """Inputs every generation node has, regardless of task type."""
     return [
         io.Combo.Input(
             "api_key_name",
@@ -368,7 +422,6 @@ def _common_inputs(spec) -> list:
             options=spec.resolutions,
             default=spec.default_resolution,
         ),
-        io.Combo.Input("ratio", options=RATIOS, default="adaptive"),
         io.Int.Input(
             "duration",
             default=spec.duration_default,
@@ -435,6 +488,14 @@ def _common_inputs(spec) -> list:
                 "ArkSD Query Task later to fetch the video."
             ),
         ),
+    ]
+
+
+def _common_inputs(spec) -> list:
+    """Inputs for the reference-generation nodes."""
+    return [
+        *_base_inputs(spec),
+        io.Combo.Input("ratio", options=RATIOS, default="adaptive"),
         io.Autogrow.Input(
             "reference_images",
             optional=True,
@@ -533,7 +594,11 @@ class ArkSDSeedance25(io.ComfyNode):
                     "omni_reference_task_type",
                     options=TASK_TYPES,
                     default="auto",
-                    tooltip="Hint the task type to validate parameters earlier.",
+                    tooltip=(
+                        "Sub-task type for omni-reference generation. Only sent when a "
+                        "reference image, video or audio is connected. 'auto' lets Ark "
+                        "decide. Text-to-video and first-frame generation never send it."
+                    ),
                 ),
             ],
             outputs=_outputs(),
@@ -542,6 +607,64 @@ class ArkSDSeedance25(io.ComfyNode):
     @classmethod
     async def execute(cls, **kwargs) -> io.NodeOutput:
         return await _run(MODELS["seedance_2_5"], _collect_kwargs(kwargs))
+
+
+class ArkSDSeedance25Frames(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        spec = MODELS["seedance_2_5"]
+        return io.Schema(
+            node_id="ArkSD_Seedance25Frames",
+            display_name="ArkSD Seedance 2.5 Frames",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seedance 2.5 first-frame and first/last-frame video "
+                "generation. Ark treats frame generation and omni-reference "
+                "generation as mutually exclusive, so this node has no reference "
+                "inputs and fixes ratio to adaptive. Leave both frames empty for "
+                "text-to-video."
+            ),
+            inputs=[
+                *_base_inputs(spec),
+                io.MultiType.Input(
+                    "first_frame",
+                    [io.Image, io.String],
+                    optional=True,
+                    tooltip="First frame: a ComfyUI IMAGE or an asset:// / URL string.",
+                ),
+                io.MultiType.Input(
+                    "last_frame",
+                    [io.Image, io.String],
+                    optional=True,
+                    tooltip="Last frame: a ComfyUI IMAGE or an asset:// / URL string.",
+                ),
+                io.Combo.Input(
+                    "output_format",
+                    options=OUTPUT_FORMATS,
+                    default="mp4",
+                    tooltip="mp4 for compatibility, mov for high color fidelity post work.",
+                ),
+                io.Boolean.Input(
+                    "draft",
+                    default=False,
+                    tooltip=(
+                        "Draft mode: generate a 480p preview first. Feed the task id into "
+                        "ArkSD Draft to Video to produce the 1080p final."
+                    ),
+                ),
+            ],
+            outputs=_outputs(),
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        spec = MODELS["seedance_2_5"]
+        params = {**kwargs, "images": [], "videos": [], "audios": []}
+        for role in ("first_frame", "last_frame"):
+            value = kwargs.get(role)
+            params[role] = _normalize_images([value], role)[0] if value is not None else None
+        body = build_frames_body(spec, params)
+        return await _submit_and_collect(spec, params, body)
 
 
 class ArkSDSeedance25Flash(io.ComfyNode):

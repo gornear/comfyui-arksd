@@ -97,6 +97,7 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Asset** | Pick an asset from your Ark library; outputs `asset://<id>` |
 | **ArkSD Asset (Manual ID)** | Type an asset id directly; for authorized assets the list cannot show |
 | **ArkSD Seedance 2.5** | Seedance 2.5 generation, including draft mode (supports 4k) |
+| **ArkSD Seedance 2.5 Frames** | First-frame and first/last-frame generation; both empty means text-to-video |
 | **ArkSD Seedance 2.5 Flash** | Quality close to 2.5, roughly twice the speed and cheaper, 480p/720p only |
 | **ArkSD Seedance 2.0** | Seedance 2.0 generation (supports 4k) |
 | **ArkSD Seedance 2.0 Fast** | Cheaper and faster, 480p/720p |
@@ -108,6 +109,21 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Task List** | Browse, auto-refresh, page through, and cancel tasks (UI only) |
 | **ArkSD LLM** | Call Ark's chat completions endpoint; returns text, up to 5 images |
 | **ArkSD Texts** | Concatenate up to 10 text inputs into one string |
+
+### Seedance 2.5 first / last frame
+
+Ark defines first-frame generation, first/last-frame generation, and
+omni-reference generation as **three mutually exclusive scenarios that cannot be
+mixed**. The frame capability therefore gets its own node, **ArkSD Seedance 2.5
+Frames**, which exposes no `reference_*` inputs, so a conflicting combination
+cannot be built in the first place.
+
+- `first_frame` / `last_frame` each accept an IMAGE or an `asset://` / URL string
+- `ratio` is fixed to `adaptive` (the only value Ark accepts here), so it is not
+  an input
+- `omni_reference_task_type` is never sent; that parameter belongs to reference
+  generation only
+- Leaving both frames empty runs text-to-video
 
 ### Seedance 2.5 Flash
 
