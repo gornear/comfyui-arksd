@@ -65,8 +65,20 @@ function buildTaskList(node) {
 	const nextButton = el("button", { type: "button" }, "Next");
 	const pageLabel = el("span", { style: { fontSize: "11px", color: "#aaa" } }, "1 / 1");
 	const status = el("div", { style: { fontSize: "11px", color: "#aaa", minHeight: "14px" } });
+	// contain: paint keeps the video controls of the task cards inside this box.
+	// Without it the UA shadow DOM of <video controls> is composited on its own
+	// layer inside the graph's scaled transform and draws over the pager, so a
+	// click that starts on a button ends on the video and no click event fires.
 	const list = el("div", {
-		style: { display: "flex", flexDirection: "column", gap: "6px", maxHeight: "420px", overflowY: "auto" },
+		style: {
+			display: "flex",
+			flexDirection: "column",
+			gap: "6px",
+			maxHeight: "420px",
+			overflowY: "auto",
+			overflowX: "hidden",
+			contain: "paint",
+		},
 	});
 
 	const toolbar = el("div", { style: { display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" } }, [
@@ -79,11 +91,9 @@ function buildTaskList(node) {
 		el("label", { style: { display: "flex", gap: "4px", alignItems: "center", fontSize: "11px" } }, ["size", pageSizeSelect]),
 	]);
 
-	const pager = el("div", { style: { display: "flex", gap: "6px", alignItems: "center", fontSize: "11px" } }, [
-		prevButton,
-		pageLabel,
-		nextButton,
-	]);
+	const pager = el("div", {
+		style: { display: "flex", gap: "6px", alignItems: "center", fontSize: "11px", position: "relative", zIndex: 1 },
+	}, [prevButton, pageLabel, nextButton]);
 
 	container.append(toolbar, status, list, pager);
 
