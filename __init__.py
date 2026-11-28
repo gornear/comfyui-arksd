@@ -117,6 +117,14 @@ except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
     LOGGER.debug("[ArkSD] LLM nodes not registered: %s", exc)
 
 try:
+    from .nodes.nodes_paint import ArkSDPaintImage
+
+    NODE_CLASS_MAPPINGS["ArkSD_Paint"] = ArkSDPaintImage
+    NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Paint"] = "ArkSD Paint"
+except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
+    LOGGER.debug("[ArkSD] paint node not registered: %s", exc)
+
+try:
     from .nodes.routes import register_routes
 
     register_routes()
