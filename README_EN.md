@@ -105,6 +105,7 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Draft to Video** | Turn a draft task id into the 1080p final |
 | **ArkSD Query Task** | Fetch one task by id and wait for its video; outputs the video, seed, status, and the task id |
 | **ArkSD Last Frame** | Read the last frame of a video without decoding all of it |
+| **ArkSD Paint** | Paint on an image inside the node (brush / eraser, size, color, undo) and output the flattened result |
 | **ArkSD Save Video** | Save a video with a selectable flac / mp3 / aac audio codec |
 | **ArkSD Task List** | Browse, auto-refresh, page through, and cancel tasks (UI only) |
 | **ArkSD LLM** | Call Ark's chat completions endpoint; returns text, up to 5 images |
