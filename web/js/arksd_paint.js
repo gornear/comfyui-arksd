@@ -119,6 +119,8 @@ export function buildPaint(node) {
 	let redoStack = [];
 	let dirty = false;
 	let boundSerialization = false;
+	let watchedWidget = null;
+	let sourceImageVersion = 0;
 
 	function setTool(next) {
 		tool = next;
@@ -275,6 +277,9 @@ export function buildPaint(node) {
 			undoStack.length = 0;
 			redoStack.length = 0;
 			dirty = false;
+			// The saved layer belongs to the previous image, and setting the
+			// canvas size above already cleared what was drawn on it.
+			setWidgetValue(node, "mask", "");
 			updateButtons();
 			status.textContent = `${size.width} x ${size.height} layer for a ${image.naturalWidth} x ${image.naturalHeight} image.`;
 			restoreLayerFromWidget();
@@ -328,6 +333,41 @@ export function buildPaint(node) {
 	function refreshSource() {
 		bindSerialization();
 		bindSource(resolveInputImageUrl());
+		watchSourceWidget();
+	}
+
+	/**
+	 * Follow the upstream image picker so changing it in LoadImage redraws the
+	 * canvas without having to reconnect the link.
+	 */
+	function watchSourceWidget() {
+		unwatchSourceWidget();
+		const source = upstreamNode();
+		const widget = source?.widgets?.find((candidate) => candidate.name === "image");
+		if (!widget) return;
+		const previous = widget.callback;
+		widget.callback = function () {
+			const result = previous?.apply(this, arguments);
+			sourceImageVersion += 1;
+			refreshSource();
+			return result;
+		};
+		watchedWidget = { widget, previous };
+	}
+
+	function unwatchSourceWidget() {
+		if (!watchedWidget) return;
+		watchedWidget.widget.callback = watchedWidget.previous;
+		watchedWidget = null;
+	}
+
+	function upstreamNode() {
+		const index = node.inputs?.findIndex((input) => input.type === "IMAGE");
+		if (index === undefined || index < 0) return null;
+		const link = node.inputs[index].link;
+		if (link == null) return null;
+		const origin = node.graph?.links?.get(link);
+		return origin ? node.graph.getNodeById(origin.origin_id) ?? null : null;
 	}
 
 	/**
@@ -337,12 +377,7 @@ export function buildPaint(node) {
 	 * a run, which would leave the canvas blank while the user paints.
 	 */
 	function resolveInputImageUrl() {
-		const index = node.inputs?.findIndex((input) => input.type === "IMAGE");
-		if (index === undefined || index < 0) return null;
-		const link = node.inputs[index].link;
-		if (link == null) return null;
-		const origin = node.graph?.links?.get(link);
-		const source = origin ? node.graph.getNodeById(origin.origin_id) : null;
+		const source = upstreamNode();
 		if (!source) return null;
 
 		const widget = source.widgets?.find((candidate) => candidate.name === "image");
@@ -352,6 +387,9 @@ export function buildPaint(node) {
 			const filename = slash === -1 ? value : value.slice(slash + 1);
 			const subfolder = slash === -1 ? "" : value.slice(0, slash);
 			const query = new URLSearchParams({ filename, subfolder, type: "input" });
+			// A file can be replaced while keeping its name (re-upload), so the
+			// URL has to change or bindSource would treat it as the same image.
+			query.set("t", String(sourceImageVersion));
 			return api.apiURL(`/view?${query}`);
 		}
 		return source.imgs?.[0]?.src ?? null;
@@ -375,6 +413,13 @@ export function buildPaint(node) {
 	node.onConnectionsChange = function () {
 		const result = originalOnConnectionsChange?.apply(this, arguments);
 		setTimeout(refreshSource, 0);
+		return result;
+	};
+
+	const originalOnRemoved = node.onRemoved;
+	node.onRemoved = function () {
+		unwatchSourceWidget();
+		const result = originalOnRemoved?.apply(this, arguments);
 		return result;
 	};
 
