@@ -44,7 +44,12 @@ def test_audio_output_format_is_dynamic_combo():
     schema = nodes_audio.ArkSD_Audio.define_schema()
     fmt = next(i for i in schema.inputs if i.id == "output_format")
     assert isinstance(fmt, io.DynamicCombo.Input)
-    assert [o.key for o in fmt.options] == ["wav", "mp3", "pcm", "ogg_opus"]
+    assert [o.key for o in fmt.options] == ["wav", "mp3", "ogg_opus"]
+
+
+def test_pcm_is_not_offered():
+    """Raw PCM has no container header, so av cannot decode it."""
+    assert "pcm" not in nodes_audio.OUTPUT_FORMATS
 
 
 def test_ogg_opus_option_only_offers_48000():

@@ -167,6 +167,8 @@ download every artifact in the same execution.
 - A reference image **cannot** be combined with reference audio or video (Ark
   limit).
 - A reference video must be a URL; a local file is refused with guidance.
+- `output_format` is `wav` / `mp3` / `ogg_opus` (raw `pcm` is not offered:
+  it has no container header and cannot be decoded).
 - `audio_config` adjusts speed / volume / pitch / sample rate. The
   `sample_rate` input follows `output_format`: `ogg_opus` offers only 48000
   (the only value that format supports).

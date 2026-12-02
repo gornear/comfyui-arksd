@@ -31,7 +31,8 @@ LOGGER = logging.getLogger("arksd")
 
 MODEL_ID = "doubao-seed-audio-1-5-261128"
 
-OUTPUT_FORMATS = ["wav", "mp3", "pcm", "ogg_opus"]
+# Raw pcm is not offered: it has no container header, so av cannot decode it.
+OUTPUT_FORMATS = ["wav", "mp3", "ogg_opus"]
 SAMPLE_RATES = ["8000", "16000", "24000", "32000", "44100", "48000"]
 OPUS_SAMPLE_RATES = ["48000"]
 SUBTITLE_MODES = ["none", "srt", "jsonl", "both"]
