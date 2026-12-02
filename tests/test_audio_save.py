@@ -26,6 +26,15 @@ def test_save_audio_schema_is_input_list():
     assert schema.is_input_list is True
 
 
+def test_save_audio_is_an_output_node():
+    """Without this the node is skipped when its output is left unconnected."""
+    assert audio_save.ArkSD_SaveAudio.define_schema().is_output_node is True
+
+
+def test_save_subtitle_is_an_output_node():
+    assert audio_save.ArkSD_SaveSubtitle.define_schema().is_output_node is True
+
+
 def test_save_audio_format_is_dynamic_combo():
     from comfy_api.latest import io
 

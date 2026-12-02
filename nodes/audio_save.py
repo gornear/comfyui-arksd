@@ -106,6 +106,7 @@ class ArkSD_SaveSubtitle(io.ComfyNode):
                 "directory. With format 'auto' the type is detected from the "
                 "content: SRT when it contains '-->', otherwise JSONL."
             ),
+            is_output_node=True,
             inputs=[
                 io.String.Input("subtitles", multiline=True, default="", tooltip="Subtitle text to save."),
                 io.String.Input("filename_prefix", default="subtitle/ComfyUI"),
@@ -146,6 +147,7 @@ class ArkSD_SaveAudio(io.ComfyNode):
                 "written in one run; separated tracks get a '-<type>' filename "
                 "suffix."
             ),
+            is_output_node=True,
             is_input_list=True,
             inputs=[
                 io.Audio.Input("audio", tooltip="Audio to save. A list is written track by track."),
