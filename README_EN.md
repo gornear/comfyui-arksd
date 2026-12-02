@@ -193,14 +193,20 @@ Anything over a limit is refused before the request is sent, with the real
 limit named in the error. To use longer or larger footage, upload it to your
 Ark asset library and pass the `asset://` id, or host it at a public URL.
 
-**Video cannot be inlined.** Ark requires `reference_video` to be a web url
-(an `asset://` id counts) and rejects a base64 data URI, so connecting
-**Load Video** to `reference_video_N` fails before submitting. Upload the clip
-to your Ark asset library and read the `asset://` id with **ArkSD Asset**, or
-host it publicly and pass that string. A local video's duration is still
-gated as in the table above.
+**Video cannot be inlined.** Ark requires `reference_video` to be a web url or
+an `asset://` id and rejects a base64 data URI, so connecting **Load Video** to
+`reference_video_N` fails before submitting. Upload the clip to your Ark asset
+library and read the `asset://` id with **ArkSD Asset**, or host it publicly
+and pass that string.
 
-The 30 MB cap exists because Ark limits the whole request body to 64 MB.
+A local video's duration is still gated as in the table above. Ark applies
+further server-side rules to a reference video: MP4 or MOV (H.264 or H.265
+with AAC or MP3), 24–60 FPS, an aspect ratio in 0.4–2.5, and at most 200 MB
+per clip. Those are checked by Ark on submit and come back as an API error.
+
+The 30 MB audio cap is this plugin's gate, because Ark limits the whole
+request body to 64 MB; WAV is uncompressed, so it usually hits before Ark's
+own limit does.
 
 **No format conversion and no ffmpeg are involved.** ComfyUI decodes whatever
 container you load (mp4, mov, mp3, wav, flac, m4a) into an in-memory value

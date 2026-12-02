@@ -180,12 +180,17 @@ ArkSD LLM ──text──> ArkSD Texts ──text──> ArkSD Seedance 2.5.pro
 超出任一限制都会在请求发出前被拒绝，错误信息里会写明真实限额。要用更长或更大
 的素材，请上传到方舟素材库后传 `asset://` ID，或放到公网 URL。
 
-**视频不能内联。** 方舟要求 `reference_video` 必须是公网 URL（`asset://` 也算），
-不接受 base64 data URI，因此接 **Load Video** 到 `reference_video_N` 会在提交
-前直接报错。请把片段上传到方舟素材库后用 **ArkSD Asset** 节点取 `asset://` ID，
-或放到公网 URL 后传字符串。本地视频的时长仍会按上表校验。
+**视频不能内联。** 方舟要求 `reference_video` 必须是公网 URL 或素材 ID
+（`asset://`），不接受 base64 data URI，因此接 **Load Video** 到
+`reference_video_N` 会在提交前直接报错。请把片段上传到方舟素材库后用
+**ArkSD Asset** 节点取 `asset://` ID，或放到公网 URL 后传字符串。
 
-音频 30 MB 的上限是因为方舟限制整个请求体为 64 MB。
+本地视频的时长仍会按上表校验。方舟对参考视频还有其它服务端要求：
+MP4 / MOV（H.264 或 H.265 + AAC 或 MP3）、24–60 FPS、宽高比 0.4–2.5、
+单段不超过 200 MB。这些由方舟在提交时校验，超出会作为 API 错误返回。
+
+音频 30 MB 的上限是本插件的门槛，因为方舟限制整个请求体为 64 MB；
+WAV 不压缩，所以这个门槛通常比方舟自己的限制先撞上。
 
 **不涉及格式转换，也不需要 ffmpeg。** ComfyUI 在节点拿到数据之前就已把各种
 容器格式（mp4、mov、mp3、wav、flac、m4a）解码成内存中的值，因此不存在格式不
