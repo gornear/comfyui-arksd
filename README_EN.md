@@ -2,10 +2,13 @@
 
 English | [中文说明](README.md)
 
-ComfyUI nodes for **Volcengine Ark (火山方舟) Seedance 2.5(flash)/2.x** video generation.
+ComfyUI nodes for **Volcengine Ark (火山方舟)**: **Seedance 2.5(flash)/2.x** video
+generation and **Seed Audio 1.5** audio generation.
 
-Calls the Ark video generation API directly over async HTTP, with support for
-Ark **assets** (`asset://<id>`) as reference images, videos, and audio.
+Calls the Ark API directly over HTTP. Video uses the async task API and
+supports Ark **assets** (`asset://<id>`) as reference images, videos, and
+audio; audio uses the synchronous API and covers **text-to-audio, multimodal
+reference-to-audio, audio separation, and video dubbing**.
 
 > **Why ArkSD Save Video exists**: videos generated with ComfyUI on Linux carry an aac soundtrack.
 > **DaVinci Resolve Studio rejects that aac**, so the clip imports silently. The same video with
@@ -16,6 +19,8 @@ Ark **assets** (`asset://<id>`) as reference images, videos, and audio.
 
 - **ArkSD Save Video**: pick the audio codec when saving — **flac (default, 16-bit lossless)**, **mp3**, or **aac** — in an mp4 or mkv container. Built for Resolve users whose editor will not open an aac track.
 - Seedance **2.5**, **2.5 Flash**, **2.0**, **2.0 Fast**, and **2.0 Mini** as separate nodes
+- **Seed Audio 1.5** generation: **text-to-audio**, **multimodal reference-to-audio** (audio / image / video references), **audio separation** (up to 6 tracks), and **video dubbing** (30 languages, auto-translate or dub to a subtitle file)
+- Audio nodes return subtitles (SRT / JSONL) and pair with **ArkSD Save Audio** (mp3 / flac / ogg_opus) and **ArkSD Save Subtitle** to write them to disk
 - Reference input by **asset id**, public URL, or a local ComfyUI image
 - **Draft mode** for Seedance 2.5: a cheap 480p preview, then a 1080p final
 - Blocking (wait for the video) and non-blocking (return the task id) modes

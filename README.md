@@ -2,10 +2,12 @@
 
 [English](README_EN.md) | 中文说明
 
-用于 **火山方舟（Volcengine Ark）Seedance 2.5(flash)/2.x** 视频生成的 ComfyUI 节点。
+用于 **火山方舟（Volcengine Ark）** 的 ComfyUI 节点：**Seedance 2.5(flash)/2.x**
+视频生成，以及 **Seed Audio 1.5** 音频生成。
 
-通过异步 HTTP 直接调用方舟视频生成 API，支持把方舟**素材**（`asset://<id>`）
-作为参考图、参考视频和参考音频。
+通过 HTTP 直接调用方舟 API。视频走异步任务接口，支持把方舟**素材**
+（`asset://<id>`）作为参考图、参考视频和参考音频；音频走同步接口，覆盖
+**文生音频、多模态参考生音频、音频分轨、视频翻配**四类能力。
 
 > **为什么有 ArkSD Save Video**：在 Linux 下用 ComfyUI 生成的视频，音轨是 aac。
 > **DaVinci Resolve Studio 不接受这种 aac**，所以拖进时间线没有声音。
@@ -16,6 +18,8 @@
 
 - **ArkSD Save Video**：保存时自选音频编码 **flac（默认，16-bit 无损）/ mp3 / aac**，容器 mp4 或 mkv —— 专治 Resolve 不认 aac 的问题
 - **Seedance 2.5**、**2.5 Flash**、**2.0**、**2.0 Fast**、**2.0 Mini** 各自独立的节点
+- **Seed Audio 1.5** 音频生成：**文生音频**、**多模态参考生音频**（音频 / 图片 / 视频参考）、**音频分轨**（最多 6 条音轨）、**视频翻配**（30 语种，自动翻译或按字幕配音）
+- 音频节点可输出字幕（SRT / JSONL），并配 **ArkSD Save Audio**（mp3 / flac / ogg_opus）与 **ArkSD Save Subtitle** 落盘
 - 参考素材支持**素材 ID**、公网 URL，或 ComfyUI 本地图片
 - Seedance 2.5 的**样片模式**：先出一段便宜的 480p 预览，再生成 1080p 成片
 - 阻塞（等待出片）与非阻塞（立即返回任务 ID）两种模式
