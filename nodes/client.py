@@ -30,8 +30,10 @@ TERMINAL_STATUSES = {"succeeded", "failed", "cancelled", "expired"}
 # Model lifecycle states that make a catalog entry unusable.
 RETIRED_STATUSES = {"Shutdown", "Retiring"}
 
-# Error codes that usually mean the model was never opened on this account.
-_MODEL_HINTS = {"ModelNotOpen", "AccessDenied", "InvalidParameter"}
+# Error codes that mean the model was never opened on this account. A generic
+# InvalidParameter is deliberately absent: it is a field-level rejection, which
+# means the model answered and is therefore open.
+_MODEL_HINTS = {"ModelNotOpen", "AccessDenied"}
 
 
 class ArkError(Exception):

@@ -28,3 +28,16 @@ def test_ark_error_from_response():
     err = client.ArkError.from_response(400, {"error": {"code": "ModelNotOpen", "message": "not open"}})
     assert err.code == "ModelNotOpen"
     assert "doubao-seedance" in err.hint or "console" in err.hint
+
+
+def test_invalid_parameter_carries_no_model_open_hint():
+    payload = {"error": {"code": "InvalidParameter", "message": "content is not valid"}}
+    error = client.ArkError.from_response(400, payload)
+    assert error.hint == ""
+    assert "Model Square" not in str(error)
+
+
+def test_model_not_open_still_carries_the_hint():
+    payload = {"error": {"code": "ModelNotOpen", "message": "not opened"}}
+    error = client.ArkError.from_response(403, payload)
+    assert "Model Square" in error.hint
