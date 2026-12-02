@@ -26,3 +26,32 @@ def test_subtitle_urls_absent_returns_empty():
 def test_subtitle_urls_present():
     response = {"content": {"subtitles": [{"format": "srt", "url": "https://x/a.srt"}]}}
     assert audio_client.subtitle_urls(response, "subtitles")[0]["format"] == "srt"
+
+
+@pytest.mark.anyio
+async def test_generate_uses_the_given_timeout(monkeypatch):
+    captured = {}
+
+    class _Response:
+        status_code = 200
+        content = b"{}"
+
+        def json(self):
+            return {"id": "x"}
+
+    class _Client:
+        def __init__(self, timeout):
+            captured["timeout"] = timeout
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def post(self, *args, **kwargs):
+            return _Response()
+
+    monkeypatch.setattr(audio_client.httpx, "AsyncClient", _Client)
+    await audio_client.generate("key", {"model": "m"}, timeout=900)
+    assert captured["timeout"].read == 900

@@ -24,10 +24,16 @@ GENERATIONS_PATH = "/contents/generations"
 DOWNLOAD_TIMEOUT = httpx.Timeout(connect=10.0, read=300.0, write=60.0, pool=10.0)
 
 
-async def generate(api_key: str, body: dict) -> dict:
-    """Submit a synchronous audio generation request and return the response."""
+async def generate(api_key: str, body: dict, timeout: float | None = None) -> dict:
+    """Submit a synchronous audio generation request and return the response.
+
+    ``timeout`` bounds the whole request. Audio generation is synchronous and
+    can take minutes for a long clip, so the caller passes its own limit; the
+    default only covers a quick request.
+    """
     url = f"{BASE_URL}{GENERATIONS_PATH}"
-    async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as http:
+    request_timeout = REQUEST_TIMEOUT if timeout is None else httpx.Timeout(connect=10.0, read=timeout, write=60.0, pool=10.0)
+    async with httpx.AsyncClient(timeout=request_timeout) as http:
         try:
             response = await http.post(url, headers=_headers(api_key), json=body)
         except httpx.HTTPError as exc:

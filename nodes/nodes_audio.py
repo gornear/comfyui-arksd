@@ -153,13 +153,13 @@ def build_dub_body(params: dict) -> dict:
     if params.get("include_video"):
         include.append("video_url")
 
+    # Dubbing rejects audio_config, so it is omitted rather than sent.
     body: dict = {
         "model": MODEL_ID,
         "content": [
             {"type": "video_url", "video_url": {"url": params["video"]}, "role": "dubbing_video"}
         ],
         "output_format": params["output_format"],
-        "audio_config": {"sample_rate": int(params["sample_rate"])},
         "dubbing_config": dubbing_config,
         "watermark": bool(params["watermark"]),
     }
@@ -320,7 +320,7 @@ class ArkSD_Audio(io.ComfyNode):
             "yes" if image else "no",
             "yes" if video else "no",
         )
-        response = await audio_client.generate(api_key, body)
+        response = await audio_client.generate(api_key, body, timeout=float(kwargs["timeout"]))
 
         audio = audio_utils.decode_audio(await audio_client.download(audio_client.audio_urls(response)[0]["url"]))
         subtitles = await _download_subtitles(response, "subtitles")
@@ -362,7 +362,6 @@ class ArkSD_AudioSeparate(io.ComfyNode):
                     tooltip="Audio to split: a ComfyUI AUDIO (inlined as WAV) or a URL / file:// string.",
                 ),
                 io.Combo.Input("output_format", options=OUTPUT_FORMATS, default="wav"),
-                io.Combo.Input("sample_rate", options=SAMPLE_RATES, default="44100"),
                 io.Boolean.Input("watermark", default=False, tooltip="Add the audio rhythm watermark."),
                 io.Int.Input("timeout", default=600, min=30, max=3600, step=10, tooltip="HTTP timeout in seconds."),
             ],
@@ -381,11 +380,10 @@ class ArkSD_AudioSeparate(io.ComfyNode):
             "prompt": kwargs.get("prompt") or "",
             "audio": audio_ref,
             "output_format": kwargs["output_format"],
-            "sample_rate": kwargs["sample_rate"],
             "watermark": kwargs["watermark"],
         })
         LOGGER.info("[ArkSD] separation request")
-        response = await audio_client.generate(api_key, body)
+        response = await audio_client.generate(api_key, body, timeout=float(kwargs["timeout"]))
 
         entries = audio_client.audio_urls(response)
         tracks = []
@@ -445,7 +443,6 @@ class ArkSD_AudioDub(io.ComfyNode):
                     ),
                 ),
                 io.Combo.Input("output_format", options=OUTPUT_FORMATS, default="wav"),
-                io.Combo.Input("sample_rate", options=SAMPLE_RATES, default="44100"),
                 io.Boolean.Input("watermark", default=False, tooltip="Add the audio rhythm watermark."),
                 io.Boolean.Input("include_video", default=False, tooltip="Also return the video with the dubbed audio."),
                 io.Combo.Input(
@@ -476,13 +473,12 @@ class ArkSD_AudioDub(io.ComfyNode):
             "custom_subtitle": kwargs.get("custom_subtitle") or "",
             "glossaries": kwargs.get("glossaries") or "",
             "output_format": kwargs["output_format"],
-            "sample_rate": kwargs["sample_rate"],
             "watermark": kwargs["watermark"],
             "include_video": kwargs["include_video"],
             "include_subtitles": kwargs["include_subtitles"],
         })
         LOGGER.info("[ArkSD] dubbing request (target=%s)", kwargs["target_language"])
-        response = await audio_client.generate(api_key, body)
+        response = await audio_client.generate(api_key, body, timeout=float(kwargs["timeout"]))
 
         audio = audio_utils.decode_audio(await audio_client.download(audio_client.audio_urls(response)[0]["url"]))
         video_url = (response.get("content") or {}).get("video_url")
