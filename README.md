@@ -187,7 +187,8 @@ git pull
 ### ArkSD Save Audio
 
 - 接受 `AUDIO` **列表**，一次写入全部音轨。
-- 格式可选 `mp3` / `flac` / `ogg_opus`，默认 `mp3` + `V0`。
+- 格式可选 `mp3` / `flac` / `ogg_opus`，默认 `mp3` + `V0`。`quality` 随格式
+  联动：`flac` 无损无此参数，`mp3` 与 `ogg_opus` 各自只显示有效档位。
 - 分轨音轨的文件名带类型尾注，例如 `audio/ComfyUI-sfx_00001.mp3`。
 - `ogg_opus` 会自动重采样到 48000 Hz。
 

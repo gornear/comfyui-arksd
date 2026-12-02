@@ -24,7 +24,41 @@ def test_track_suffix_absent():
 def test_save_audio_schema_is_input_list():
     schema = audio_save.ArkSD_SaveAudio.define_schema()
     assert schema.is_input_list is True
+
+
+def test_save_audio_format_is_dynamic_combo():
+    from comfy_api.latest import io
+
+    schema = audio_save.ArkSD_SaveAudio.define_schema()
     fmt = next(i for i in schema.inputs if i.id == "format")
-    assert fmt.default == "mp3"
-    quality = next(i for i in schema.inputs if i.id == "quality")
-    assert quality.default == "V0"
+    assert isinstance(fmt, io.DynamicCombo.Input)
+    keys = [o.key for o in fmt.options]
+    assert keys == ["mp3", "flac", "ogg_opus"]
+
+
+def test_flac_option_has_no_quality():
+    schema = audio_save.ArkSD_SaveAudio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "format")
+    flac = next(o for o in fmt.options if o.key == "flac")
+    assert flac.inputs == []
+
+
+def test_mp3_and_opus_have_their_own_quality_options():
+    schema = audio_save.ArkSD_SaveAudio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "format")
+    mp3 = next(o for o in fmt.options if o.key == "mp3")
+    opus = next(o for o in fmt.options if o.key == "ogg_opus")
+    assert mp3.inputs[0].options == ["V0", "128k", "320k"]
+    assert opus.inputs[0].options == ["64k", "96k", "128k", "192k", "320k"]
+
+
+def test_resolve_format_from_dict():
+    assert audio_save.resolve_format({"format": "mp3", "quality": "V0"}) == ("mp3", "V0")
+
+
+def test_resolve_format_from_list_of_dict():
+    assert audio_save.resolve_format([{"format": "ogg_opus", "quality": "128k"}]) == ("ogg_opus", "128k")
+
+
+def test_resolve_format_flac_has_no_quality():
+    assert audio_save.resolve_format({"format": "flac"}) == ("flac", None)

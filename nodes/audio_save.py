@@ -20,7 +20,6 @@ from comfy_api.latest import io
 LOGGER = logging.getLogger("arksd")
 
 SUBTITLE_FORMATS = ["auto", "srt", "jsonl"]
-AUDIO_FORMATS = ["mp3", "flac", "ogg_opus"]
 MP3_QUALITIES = ["V0", "128k", "320k"]
 OPUS_QUALITIES = ["64k", "96k", "128k", "192k", "320k"]
 OUTPUT_DIRS = ["output", "temp"]
@@ -44,6 +43,18 @@ def track_suffix(audio: dict) -> str:
     """Return ``"-<track_type>"`` for a separated track, else an empty string."""
     track_type = audio.get("track_type")
     return f"-{track_type}" if track_type else ""
+
+
+def resolve_format(value) -> tuple[str, str | None]:
+    """Return ``(format, quality)`` from a DynamicCombo value.
+
+    With ``is_input_list`` the value may arrive as a dict or a one-element
+    list of dicts; both are accepted. ``flac`` has no quality option, so its
+    quality is None.
+    """
+    if isinstance(value, list):
+        value = value[0]
+    return value["format"], value.get("quality")
 
 
 def _encode_audio(waveform, sample_rate: int, file_format: str, quality: str) -> bytes:
@@ -139,20 +150,32 @@ class ArkSD_SaveAudio(io.ComfyNode):
             inputs=[
                 io.Audio.Input("audio", tooltip="Audio to save. A list is written track by track."),
                 io.String.Input("filename_prefix", default="audio/ComfyUI"),
-                io.Combo.Input("format", options=AUDIO_FORMATS, default="mp3"),
-                io.Combo.Input("quality", options=MP3_QUALITIES + OPUS_QUALITIES, default="V0"),
+                io.DynamicCombo.Input(
+                    "format",
+                    options=[
+                        io.DynamicCombo.Option(
+                            "mp3",
+                            [io.Combo.Input("quality", options=MP3_QUALITIES, default="V0")],
+                        ),
+                        io.DynamicCombo.Option("flac", []),
+                        io.DynamicCombo.Option(
+                            "ogg_opus",
+                            [io.Combo.Input("quality", options=OPUS_QUALITIES, default="128k")],
+                        ),
+                    ],
+                    tooltip="flac is lossless and has no quality setting.",
+                ),
                 io.Combo.Input("output_dir", options=OUTPUT_DIRS, default="output"),
             ],
             outputs=[io.String.Output("file_paths", is_output_list=True, tooltip="Paths of the written audio files.")],
         )
 
     @classmethod
-    def execute(cls, audio, filename_prefix, format, quality, output_dir) -> io.NodeOutput:
+    def execute(cls, audio, filename_prefix, format, output_dir) -> io.NodeOutput:
         # is_input_list makes every input a list; scalars are taken from index 0.
         tracks = audio
         prefix = filename_prefix[0]
-        file_format = format[0]
-        quality_value = quality[0]
+        file_format, quality_value = resolve_format(format)
         folder = _output_directory(output_dir[0])
 
         full_folder, filename, counter, _, _ = folder_paths.get_save_image_path(prefix, folder)

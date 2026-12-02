@@ -202,7 +202,9 @@ download every artifact in the same execution.
 ### ArkSD Save Audio
 
 - Accepts an `AUDIO` **list** and writes every track in one run.
-- Formats are `mp3` / `flac` / `ogg_opus`, defaulting to `mp3` + `V0`.
+- Formats are `mp3` / `flac` / `ogg_opus`, defaulting to `mp3` + `V0`. The
+  `quality` input follows the format: `flac` is lossless and has none, while
+  `mp3` and `ogg_opus` each show only their valid levels.
 - Separated tracks get a type suffix, e.g. `audio/ComfyUI-sfx_00001.mp3`.
 - `ogg_opus` is resampled to 48000 Hz automatically.
 
