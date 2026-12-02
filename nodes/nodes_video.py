@@ -8,8 +8,9 @@ Common behaviour:
 
 * ``reference_image_N`` accepts an ``IMAGE`` tensor (converted to base64) or a
   ``STRING`` (``asset://<id>`` or a public URL).
-* ``reference_video_N`` accepts a ``VIDEO`` (inlined as base64 within the size
-  and duration gates in ``_normalize_video``) or a ``STRING``.
+* ``reference_video_N`` accepts a ``VIDEO`` only to explain the limit: Ark
+  requires a web url or an ``asset://<id>``, so a local video is refused with
+  guidance. Use a ``STRING`` with an asset id or a public URL.
 * ``reference_audio_N`` accepts an ``AUDIO`` (encoded to WAV within the gates in
   ``_normalize_audio``) or a ``STRING``.
 * Outputs are the video, the seed actually used, the task id, and the last
@@ -36,8 +37,6 @@ from .constants import (
     DEFAULT_POLL_INTERVAL,
     DEFAULT_TIMEOUT,
     DRAFT_RESOLUTION,
-    VIDEO_MAX_BYTES,
-    VIDEO_MIME,
     MAX_TIMEOUT,
     MIN_TIMEOUT,
     MODELS,
@@ -98,18 +97,15 @@ def _video_duration_seconds(video) -> float | None:
 
 
 def _normalize_video(value, index: int, spec) -> str:
-    """Return a reference video as a URL, an asset id, or a base64 data URI.
+    """Return a reference video as an ``asset://`` id or a public URL.
 
     A ``STRING`` is an ``asset://`` id or a public URL and is returned as-is.
-    A local ``VIDEO`` is inlined as base64, but only when it fits both gates:
+    A local ``VIDEO`` is refused: Ark accepts a reference video only as a web
+    url, so inlining it as base64 fails the request. Refusing here, with both
+    ways forward in the message, is better than letting Ark reject it.
 
-    * at most :data:`VIDEO_MAX_BYTES`, because the whole request body is capped
-      at 64 MB and Ark advises against base64 for large files;
-    * no longer than the model's own maximum output duration, since a reference
-      video longer than that can never be used.
-
-    Refusing here, with the real limit in the message, is better than letting
-    Ark reject an oversized body.
+    The duration gate runs before that, since a reference video longer than the
+    model's maximum output duration can never be used however it is supplied.
     """
     if isinstance(value, str):
         return value
@@ -122,26 +118,12 @@ def _normalize_video(value, index: int, spec) -> str:
             f"Trim the video or use a different model."
         )
 
-    source = value.get_stream_source()
-    if hasattr(source, "read"):
-        payload = source.read()
-    else:
-        with open(source, "rb") as handle:
-            payload = handle.read()
-
-    if len(payload) > VIDEO_MAX_BYTES:
-        raise ValueError(
-            f"ArkSD: reference_video_{index} is {len(payload) / (1024 * 1024):.1f} MB, "
-            f"but an inlined reference video is limited to "
-            f"{VIDEO_MAX_BYTES // (1024 * 1024)} MB. Upload it to your Ark asset "
-            f"library and use an asset:// id, or host it at a public URL."
-        )
-
-    encoded = base64.b64encode(payload).decode("ascii")
-    LOGGER.info(
-        "[ArkSD] reference_video_%d inlined (%d KB base64)", index, len(encoded) // 1024
+    raise ValueError(
+        f"ArkSD: reference_video_{index} needs a web url or an asset:// id, because "
+        f"{spec.model_id} does not accept an inlined video. Upload the clip to your "
+        f"Ark asset library and connect it through the ArkSD Asset node, or host it "
+        f"at a public URL and pass that string instead."
     )
-    return f"data:{VIDEO_MIME};base64,{encoded}"
 
 
 def _normalize_audio(value, index: int, spec) -> str:
@@ -511,16 +493,19 @@ def _common_inputs(spec) -> list:
             "reference_videos",
             optional=True,
             template=io.Autogrow.TemplatePrefix(
-                # VIDEO comes from LoadVideo; STRING covers an asset:// id or a
-                # public URL.
+                # VIDEO is accepted so a connected LoadVideo fails with the
+                # URL guidance instead of a type error; STRING covers an
+                # asset:// id or a public URL.
                 input=io.MultiType.Input("reference_video", [io.Video, io.String]),
                 prefix="reference_video_",
                 min=0,
                 max=spec.max_videos,
             ),
             tooltip=(
-                "Reference videos: a ComfyUI VIDEO (inlined as base64, up to 30 MB "
-                "and the model's max duration), or an asset:// / URL string."
+                "Reference videos: an asset:// / URL string. Ark requires a web url, "
+                "so a local VIDEO is rejected with guidance; upload it to your asset "
+                "library and use ArkSD Asset, or host it publicly. Duration is capped "
+                "by the model."
             ),
         ),
         io.Autogrow.Input(

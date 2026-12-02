@@ -1,12 +1,10 @@
-"""Local VIDEO references: size and duration gates, then base64.
+"""Local VIDEO references: duration gate, then URL guidance.
 
-Ark accepts a reference video only as a URL or an asset id. A local file from
-LoadVideo can still be sent inline as base64, but the request body is capped at
-64 MB, so anything large has to be refused up front with a clear message
-instead of failing at the API.
+Ark accepts a reference video only as a web url or an ``asset://<id>`` asset.
+A local file from LoadVideo cannot be inlined, so it is refused up front with
+guidance to upload it or host it, instead of failing at the API.
 """
 
-import base64
 import io
 from fractions import Fraction
 
@@ -42,21 +40,15 @@ def _video(payload: bytes, frames: int = 48, fps: int = 24):
     return FakeVideo(payload, frames, fps)
 
 
-# ------------------------------------------------------------ size gate
+# ------------------------------------------------------------ url guidance
 
 
-def test_video_over_size_limit_is_refused():
-    payload = b"x" * (nodes_video.VIDEO_MAX_BYTES + 1)
+def test_local_video_is_refused_with_url_guidance():
     with pytest.raises(ValueError) as exc:
-        nodes_video._normalize_video(_video(payload), 0, MODELS["seedance_2_5"])
-    assert "30" in str(exc.value)
-
-
-def test_small_video_becomes_base64_data_uri():
-    payload = b"small-video-bytes"
-    uri = nodes_video._normalize_video(_video(payload), 0, MODELS["seedance_2_5"])
-    assert uri.startswith("data:video/mp4;base64,")
-    assert base64.b64decode(uri.split(",", 1)[1]) == payload
+        nodes_video._normalize_video(_video(b"small-video-bytes"), 0, MODELS["seedance_2_5"])
+    message = str(exc.value)
+    assert "asset://" in message
+    assert "URL" in message or "url" in message
 
 
 # -------------------------------------------------------- duration gate
@@ -69,19 +61,24 @@ def test_video_over_model_duration_is_refused():
     assert "15" in str(exc.value)
 
 
-def test_video_within_duration_is_accepted():
-    # 24 fps * 10 s = 240 frames, inside the 15 s cap of Seedance 2.0.
-    uri = nodes_video._normalize_video(_video(b"x", frames=240), 0, MODELS["seedance_2_0"])
-    assert uri.startswith("data:video/mp4;base64,")
+def test_local_video_within_duration_still_asks_for_url():
+    # 24 fps * 10 s = 240 frames, inside the 15 s cap of Seedance 2.0: the
+    # duration gate passes, so the URL guidance is what surfaces.
+    with pytest.raises(ValueError) as exc:
+        nodes_video._normalize_video(_video(b"x", frames=240), 0, MODELS["seedance_2_0"])
+    assert "asset://" in str(exc.value)
 
 
-def test_25_allows_longer_videos_than_20():
-    # 20 s at 24 fps is fine for 2.5 (30 s cap) but not for 2.0 (15 s cap).
+def test_duration_gate_precedes_url_guidance():
+    # 20 s at 24 fps is fine for 2.5 (30 s cap) but over 2.0's 15 s cap, so
+    # 2.0 reports the duration first, before the URL guidance.
     frames = 24 * 20
-    uri = nodes_video._normalize_video(_video(b"x", frames=frames), 0, MODELS["seedance_2_5"])
-    assert uri.startswith("data:video/mp4;base64,")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as exc:
         nodes_video._normalize_video(_video(b"x", frames=frames), 0, MODELS["seedance_2_0"])
+    assert "15" in str(exc.value)
+    with pytest.raises(ValueError) as exc25:
+        nodes_video._normalize_video(_video(b"x", frames=frames), 0, MODELS["seedance_2_5"])
+    assert "asset://" in str(exc25.value)
 
 
 # ------------------------------------------------------------- strings
