@@ -110,6 +110,11 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Task List** | Browse, auto-refresh, page through, and cancel tasks (UI only) |
 | **ArkSD LLM** | Call Ark's chat completions endpoint; returns text, up to 5 images |
 | **ArkSD Texts** | Concatenate up to 10 text inputs into one string |
+| **ArkSD Audio** | Seed Audio 1.5 text-to-audio / reference-to-audio; one audio track |
+| **ArkSD Audio Separate** | Seed Audio 1.5 audio separation; up to 6 tracks (list) |
+| **ArkSD Audio Dub** | Seed Audio 1.5 video dubbing; audio, optional video, subtitles |
+| **ArkSD Save Audio** | Save audio as mp3 / flac / ogg_opus; accepts a list |
+| **ArkSD Save Subtitle** | Save subtitles as srt / jsonl, format auto-detected |
 
 ### Seedance 2.5 first / last frame
 
@@ -139,6 +144,71 @@ Differences from Seedance 2.5:
 - **no draft mode**, so the node has no `draft` input.
 
 The 30 s duration limit matches Seedance 2.5.
+
+## Audio generation (Seed Audio 1.5)
+
+`doubao-seed-audio-1-5-261128` exposes four mutually exclusive capabilities
+through Ark's **synchronous** `POST /api/v3/contents/generations` endpoint.
+Result URLs expire after 24 hours and allow at most 100 downloads, so the nodes
+download every artifact in the same execution.
+
+| Capability | Node | Input | Output |
+|---|---|---|---|
+| Text to audio | **ArkSD Audio** (`task_type=text`) | prompt | 1 track |
+| Reference to audio | **ArkSD Audio** (`task_type=reference`) | prompt + audio (≤6) / image (1) / video (1) | 1 track |
+| Audio separation | **ArkSD Audio Separate** | prompt + 1 audio | up to 6 tracks |
+| Video dubbing | **ArkSD Audio Dub** | 1 video | audio + optional video + subtitles |
+
+### ArkSD Audio
+
+- `task_type=text` sends the prompt only; `reference` adds reference material.
+- Reference audio accepts a ComfyUI `AUDIO` (inlined as WAV) or a URL /
+  `speaker://` / `file://` string, up to 6 clips of 30 s each.
+- A reference image **cannot** be combined with reference audio or video (Ark
+  limit).
+- A reference video must be a URL; a local file is refused with guidance.
+- `audio_config` adjusts speed / volume / pitch / sample rate.
+- `include_subtitles` is `none` / `srt` / `jsonl` / `both`; subtitles are
+  returned as text and connect straight to **ArkSD Save Subtitle**.
+- The output is a single `AUDIO`, so it connects to any native audio node.
+
+> To generate speech you must write the exact lines in the prompt, or Ark
+> returns an error.
+
+### ArkSD Audio Separate
+
+- Takes one audio (`AUDIO` or URL) and a prompt describing the split.
+- The `audio` output is a **list** of up to 6 tracks; `track_info` describes
+  each track's type (`speaker` / `sfx` / `bgm` / `composite`) and content.
+- A list output only connects to list-input nodes such as **ArkSD Save Audio**.
+- Separation does not accept `audio_config`, so the node has no such inputs.
+
+### ArkSD Audio Dub
+
+- Takes one video URL (HTTP(S) or `tos://`); **no prompt** is accepted.
+- By default it auto-translates: it recognizes the original speech, translates
+  it into `target_language`, dubs it, and returns both translated and original
+  subtitles.
+- Supplying `custom_subtitle` (an SRT file URL) skips translation and dubs
+  strictly to that text and timeline; no subtitles are returned in that mode.
+- `custom_subtitle` and `glossaries` (terms / hotwords) are mutually exclusive;
+  setting both raises an error.
+- `dialogue_enhancement` is `off` / `low` / `medium` / `high`, lowering the
+  background to make the voice stand out.
+- `include_video` also returns the video with the dubbed audio.
+
+### ArkSD Save Audio
+
+- Accepts an `AUDIO` **list** and writes every track in one run.
+- Formats are `mp3` / `flac` / `ogg_opus`, defaulting to `mp3` + `V0`.
+- Separated tracks get a type suffix, e.g. `audio/ComfyUI-sfx_00001.mp3`.
+- `ogg_opus` is resampled to 48000 Hz automatically.
+
+### ArkSD Save Subtitle
+
+- Writes subtitle text to `output/` (or `temp/`).
+- With `format=auto` the type is detected from the content: SRT when it
+  contains `-->`, otherwise JSONL.
 
 ## Text generation
 

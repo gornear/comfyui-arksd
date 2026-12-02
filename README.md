@@ -106,6 +106,11 @@ git pull
 | **ArkSD Task List** | 浏览、自动刷新、翻页、取消任务（纯 UI） |
 | **ArkSD LLM** | 调用方舟对话接口，返回文本，最多 5 张图 |
 | **ArkSD Texts** | 把最多 10 段文本拼接成一段 |
+| **ArkSD Audio** | Seed Audio 1.5 文生音频 / 多模态参考生音频，输出单条音频 |
+| **ArkSD Audio Separate** | Seed Audio 1.5 音频分轨，输出最多 6 条音轨（列表） |
+| **ArkSD Audio Dub** | Seed Audio 1.5 视频翻配，输出音频、可选视频与字幕 |
+| **ArkSD Save Audio** | 保存音频为 mp3 / flac / ogg_opus，支持列表 |
+| **ArkSD Save Subtitle** | 保存字幕为 srt / jsonl，自动识别格式 |
 
 ### Seedance 2.5 首帧 / 首尾帧
 
@@ -130,6 +135,65 @@ git pull
 - **不支持样片模式**（`draft`），因此节点上没有该输入。
 
 时长上限（30 秒）与 Seedance 2.5 相同。
+
+## 音频生成（Seed Audio 1.5）
+
+`doubao-seed-audio-1-5-261128` 通过方舟的**同步**接口
+`POST /api/v3/contents/generations` 提供四类互斥能力。结果 URL 24 小时后失效、
+最多下载 100 次，因此节点会在同一次执行内把产物全部下载下来。
+
+| 能力 | 节点 | 输入 | 输出 |
+|---|---|---|---|
+| 文生音频 | **ArkSD Audio**（`task_type=text`） | 提示词 | 1 条音频 |
+| 多模态参考生音频 | **ArkSD Audio**（`task_type=reference`） | 提示词 + 音频(≤6) / 图片(1) / 视频(1) | 1 条音频 |
+| 音频分轨 | **ArkSD Audio Separate** | 提示词 + 1 段音频 | 最多 6 条音轨 |
+| 视频翻配 | **ArkSD Audio Dub** | 1 段视频 | 音频 + 可选视频 + 字幕 |
+
+### ArkSD Audio
+
+- `task_type` 选 `text` 时只发提示词；选 `reference` 时叠加参考素材。
+- 参考音频接受 ComfyUI `AUDIO`（内联为 WAV）或 URL / `speaker://` 音色 ID /
+  `file://` 音色 ID 字符串，最多 6 段、每段 30 秒。
+- 参考图片与参考音频/视频**不能同时传入**（方舟限制）。
+- 参考视频只接受 URL，本地视频会被拒绝并给出提示。
+- `audio_config` 可调语速 / 音量 / 音调 / 采样率。
+- `include_subtitles` 可选 `none` / `srt` / `jsonl` / `both`，字幕以文本输出，
+  可直接接 **ArkSD Save Subtitle**。
+- 输出单条 `AUDIO`，可接任意原生音频节点。
+
+> 需要生成人声时，提示词里必须写明具体台词，否则方舟会报错。
+
+### ArkSD Audio Separate
+
+- 输入 1 段音频（`AUDIO` 或 URL），提示词描述分轨目标。
+- 输出 `audio` 是**列表**，最多 6 条音轨；`track_info` 每行说明一条音轨的
+  类型（`speaker` / `sfx` / `bgm` / `composite`）与内容。
+- 列表输出只能接列表输入节点，例如 **ArkSD Save Audio**。
+- 分轨不支持 `audio_config`，节点上也没有这些参数。
+
+### ArkSD Audio Dub
+
+- 输入 1 段视频 URL（HTTP(S) 或 `tos://`），**不支持提示词**。
+- 默认自动翻译配音：识别原语音 → 翻译成 `target_language` → 配音，并返回
+  译文与原文两套字幕。
+- 填入 `custom_subtitle`（SRT 文件 URL）时跳过翻译，严格按该字幕的文本与
+  时间轴配音，此时**不返回字幕**。
+- `custom_subtitle` 与 `glossaries`（术语词/热词）互斥，同时填会报错。
+- `dialogue_enhancement` 可选 `off` / `low` / `medium` / `high`，压低背景音
+  突出人声。
+- `include_video` 为真时额外返回带配音的视频。
+
+### ArkSD Save Audio
+
+- 接受 `AUDIO` **列表**，一次写入全部音轨。
+- 格式可选 `mp3` / `flac` / `ogg_opus`，默认 `mp3` + `V0`。
+- 分轨音轨的文件名带类型尾注，例如 `audio/ComfyUI-sfx_00001.mp3`。
+- `ogg_opus` 会自动重采样到 48000 Hz。
+
+### ArkSD Save Subtitle
+
+- 把字幕文本写入 `output/`（或 `temp/`）。
+- `format=auto` 时按内容判断：含 `-->` 视为 SRT，否则视为 JSONL。
 
 ## 文本生成
 

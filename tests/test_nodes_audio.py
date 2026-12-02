@@ -112,3 +112,13 @@ def test_dub_body_include_video():
     })
     assert "video_url" in body["include"]
     assert "subtitles.srt" in body["include"]
+
+
+def test_all_audio_nodes_importable():
+    from nodes.nodes_audio import ArkSD_Audio, ArkSD_AudioSeparate, ArkSD_AudioDub
+    from nodes.audio_save import ArkSD_SaveAudio, ArkSD_SaveSubtitle
+    assert ArkSD_Audio.define_schema().node_id == "ArkSD_Audio"
+    assert ArkSD_AudioSeparate.define_schema().node_id == "ArkSD_AudioSeparate"
+    assert ArkSD_AudioDub.define_schema().node_id == "ArkSD_AudioDub"
+    assert ArkSD_SaveAudio.define_schema().node_id == "ArkSD_SaveAudio"
+    assert ArkSD_SaveSubtitle.define_schema().node_id == "ArkSD_SaveSubtitle"

@@ -125,6 +125,31 @@ except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
     LOGGER.debug("[ArkSD] paint node not registered: %s", exc)
 
 try:
+    from .nodes.nodes_audio import ArkSD_Audio, ArkSD_AudioSeparate, ArkSD_AudioDub
+    from .nodes.audio_save import ArkSD_SaveAudio, ArkSD_SaveSubtitle
+
+    NODE_CLASS_MAPPINGS.update(
+        {
+            "ArkSD_Audio": ArkSD_Audio,
+            "ArkSD_AudioSeparate": ArkSD_AudioSeparate,
+            "ArkSD_AudioDub": ArkSD_AudioDub,
+            "ArkSD_SaveAudio": ArkSD_SaveAudio,
+            "ArkSD_SaveSubtitle": ArkSD_SaveSubtitle,
+        }
+    )
+    NODE_DISPLAY_NAME_MAPPINGS.update(
+        {
+            "ArkSD_Audio": "ArkSD Audio",
+            "ArkSD_AudioSeparate": "ArkSD Audio Separate",
+            "ArkSD_AudioDub": "ArkSD Audio Dub",
+            "ArkSD_SaveAudio": "ArkSD Save Audio",
+            "ArkSD_SaveSubtitle": "ArkSD Save Subtitle",
+        }
+    )
+except ImportError as exc:  # pragma: no cover - only hit outside ComfyUI
+    LOGGER.debug("[ArkSD] audio nodes not registered: %s", exc)
+
+try:
     from .nodes.routes import register_routes
 
     register_routes()
