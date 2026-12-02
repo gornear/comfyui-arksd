@@ -167,9 +167,9 @@ download every artifact in the same execution.
 - A reference image **cannot** be combined with reference audio or video (Ark
   limit).
 - A reference video must be a URL; a local file is refused with guidance.
-- `audio_config` adjusts speed / volume / pitch / sample rate. With
-  `ogg_opus` the sample rate is fixed to 48000 (the only value that format
-  supports).
+- `audio_config` adjusts speed / volume / pitch / sample rate. The
+  `sample_rate` input follows `output_format`: `ogg_opus` offers only 48000
+  (the only value that format supports).
 - `include_subtitles` is `none` / `srt` / `jsonl` / `both`; subtitles are
   returned as text and connect straight to **ArkSD Save Subtitle**.
 - The output is a single `AUDIO`, so it connects to any native audio node.

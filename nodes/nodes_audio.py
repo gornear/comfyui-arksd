@@ -33,6 +33,7 @@ MODEL_ID = "doubao-seed-audio-1-5-261128"
 
 OUTPUT_FORMATS = ["wav", "mp3", "pcm", "ogg_opus"]
 SAMPLE_RATES = ["8000", "16000", "24000", "32000", "44100", "48000"]
+OPUS_SAMPLE_RATES = ["48000"]
 SUBTITLE_MODES = ["none", "srt", "jsonl", "both"]
 
 # The 30 target languages accepted by video dubbing.
@@ -79,6 +80,16 @@ def include_list(mode: str) -> list[str]:
 
 # ogg_opus only supports 48000 Hz, so the chosen rate is overridden for it.
 OPUS_SAMPLE_RATE = 48000
+
+
+def resolve_output_format(value) -> tuple[str, str]:
+    """Return ``(output_format, sample_rate)`` from a DynamicCombo value.
+
+    The value may arrive as a dict or a one-element list of dicts.
+    """
+    if isinstance(value, list):
+        value = value[0]
+    return value["output_format"], value["sample_rate"]
 
 
 def _audio_config(params: dict) -> dict:
@@ -270,8 +281,17 @@ class ArkSD_Audio(io.ComfyNode):
                     optional=True,
                     tooltip="Reference video URL. Ark requires a web url, so a local file is not accepted.",
                 ),
-                io.Combo.Input("output_format", options=OUTPUT_FORMATS, default="wav"),
-                io.Combo.Input("sample_rate", options=SAMPLE_RATES, default="44100"),
+                io.DynamicCombo.Input(
+                    "output_format",
+                    options=[
+                        io.DynamicCombo.Option(
+                            fmt,
+                            [io.Combo.Input("sample_rate", options=OPUS_SAMPLE_RATES if fmt == "ogg_opus" else SAMPLE_RATES, default="48000" if fmt == "ogg_opus" else "44100")],
+                        )
+                        for fmt in OUTPUT_FORMATS
+                    ],
+                    tooltip="ogg_opus only supports 48000 Hz.",
+                ),
                 io.Int.Input("speech_rate", default=0, min=-50, max=100, step=1, tooltip="Speed adjustment."),
                 io.Int.Input("loudness_rate", default=0, min=-50, max=100, step=1, tooltip="Volume adjustment."),
                 io.Int.Input("pitch_rate", default=0, min=-12, max=12, step=1, tooltip="Pitch adjustment."),
@@ -306,13 +326,14 @@ class ArkSD_Audio(io.ComfyNode):
         if video is not None:
             video = _normalize_video(video, 0, REFERENCE_SPEC)
 
+        output_format, sample_rate = resolve_output_format(kwargs["output_format"])
         params = {
             "prompt": kwargs.get("prompt") or "",
             "audios": audios,
             "image": image,
             "video": video,
-            "output_format": kwargs["output_format"],
-            "sample_rate": kwargs["sample_rate"],
+            "output_format": output_format,
+            "sample_rate": sample_rate,
             "speech_rate": kwargs["speech_rate"],
             "loudness_rate": kwargs["loudness_rate"],
             "pitch_rate": kwargs["pitch_rate"],

@@ -40,6 +40,37 @@ def test_non_opus_keeps_the_chosen_sample_rate():
     assert body["audio_config"]["sample_rate"] == 16000
 
 
+def test_audio_output_format_is_dynamic_combo():
+    schema = nodes_audio.ArkSD_Audio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "output_format")
+    assert isinstance(fmt, io.DynamicCombo.Input)
+    assert [o.key for o in fmt.options] == ["wav", "mp3", "pcm", "ogg_opus"]
+
+
+def test_ogg_opus_option_only_offers_48000():
+    schema = nodes_audio.ArkSD_Audio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "output_format")
+    opus = next(o for o in fmt.options if o.key == "ogg_opus")
+    rate = next(i for i in opus.inputs if i.id == "sample_rate")
+    assert rate.options == ["48000"]
+
+
+def test_non_opus_options_offer_every_rate():
+    schema = nodes_audio.ArkSD_Audio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "output_format")
+    wav = next(o for o in fmt.options if o.key == "wav")
+    rate = next(i for i in wav.inputs if i.id == "sample_rate")
+    assert rate.options == nodes_audio.SAMPLE_RATES
+
+
+def test_resolve_output_format_from_dict():
+    assert nodes_audio.resolve_output_format({"output_format": "mp3", "sample_rate": "16000"}) == ("mp3", "16000")
+
+
+def test_resolve_output_format_from_list():
+    assert nodes_audio.resolve_output_format([{"output_format": "ogg_opus", "sample_rate": "48000"}]) == ("ogg_opus", "48000")
+
+
 def test_include_list_modes():
     assert nodes_audio.include_list("none") == []
     assert nodes_audio.include_list("srt") == ["subtitles.srt"]

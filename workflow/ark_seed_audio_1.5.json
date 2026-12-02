@@ -7,10 +7,16 @@
     {
       "id": 1,
       "type": "ArkSD_Audio",
-      "pos": [40, 40],
-      "size": [400, 420],
+      "pos": [
+        40.83126712155031,
+        -47.27274312601459
+      ],
+      "size": [
+        406.86922987984127,
+        501.35853844191786
+      ],
       "flags": {},
-      "order": 1,
+      "order": 0,
       "mode": 0,
       "inputs": [
         {
@@ -24,27 +30,22 @@
           "shape": 7,
           "type": "IMAGE,STRING",
           "link": null
-        },
-        {
-          "name": "reference_video",
-          "shape": 7,
-          "type": "STRING",
-          "widget": {
-            "name": "reference_video"
-          },
-          "link": null
         }
       ],
       "outputs": [
         {
           "name": "audio",
           "type": "AUDIO",
-          "links": [1]
+          "links": [
+            1
+          ]
         },
         {
           "name": "subtitles",
           "type": "STRING",
-          "links": [2]
+          "links": [
+            2
+          ]
         },
         {
           "name": "duration_ms",
@@ -54,13 +55,13 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_Audio"
       },
       "widgets_values": [
         "Ark-Main",
         "text",
         "音频以悠长线条合成器开始，电子鼓组进入，整体营造舒缓优雅的音乐氛围。广告播音员（二十五岁左右年轻女子，声音优雅甜美，普通话，吐字清晰）语速慢、平缓、柔和且富有吸引力地说道：[2.7s:5.7s]“美丽的旅程，值得一个璀璨的开始。”结尾响起一段空灵的风铃质感合成器音效。",
-        "",
         "wav",
         "44100",
         0,
@@ -68,7 +69,8 @@
         0,
         false,
         "srt",
-        600
+        600,
+        ""
       ],
       "widgets_values_named": {
         "api_key_name": "Ark-Main",
@@ -76,7 +78,7 @@
         "prompt": "音频以悠长线条合成器开始，电子鼓组进入，整体营造舒缓优雅的音乐氛围。广告播音员（二十五岁左右年轻女子，声音优雅甜美，普通话，吐字清晰）语速慢、平缓、柔和且富有吸引力地说道：[2.7s:5.7s]“美丽的旅程，值得一个璀璨的开始。”结尾响起一段空灵的风铃质感合成器音效。",
         "reference_video": "",
         "output_format": "wav",
-        "sample_rate": "44100",
+        "output_format.sample_rate": "44100",
         "speech_rate": 0,
         "loudness_rate": 0,
         "pitch_rate": 0,
@@ -88,8 +90,14 @@
     {
       "id": 2,
       "type": "ArkSD_SaveAudio",
-      "pos": [500, 40],
-      "size": [340, 150],
+      "pos": [
+        526.5973772321429,
+        -52.25971172382306
+      ],
+      "size": [
+        340,
+        130
+      ],
       "flags": {},
       "order": 3,
       "mode": 0,
@@ -103,12 +111,14 @@
       "outputs": [
         {
           "name": "file_paths",
+          "shape": 6,
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveAudio"
       },
       "widgets_values": [
@@ -127,10 +137,16 @@
     {
       "id": 3,
       "type": "ArkSD_SaveSubtitle",
-      "pos": [500, 240],
-      "size": [340, 130],
+      "pos": [
+        530.7532372412743,
+        177.66233766233765
+      ],
+      "size": [
+        340,
+        160
+      ],
       "flags": {},
-      "order": 2,
+      "order": 4,
       "mode": 0,
       "inputs": [
         {
@@ -151,6 +167,7 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveSubtitle"
       },
       "widgets_values": [
@@ -169,24 +186,36 @@
     {
       "id": 4,
       "type": "LoadAudio",
-      "pos": [40, 520],
-      "size": [320, 100],
+      "pos": [
+        41.860267853331436,
+        780.9058410685623
+      ],
+      "size": [
+        320,
+        136
+      ],
       "flags": {},
-      "order": 0,
+      "order": 1,
       "mode": 0,
       "inputs": [],
       "outputs": [
         {
           "name": "AUDIO",
           "type": "AUDIO",
-          "links": [3]
+          "links": [
+            3
+          ]
         }
       ],
       "properties": {
         "cnr_id": "comfy-core",
+        "ver": "0.46.4",
         "Node name for S&R": "LoadAudio"
       },
-      "widgets_values": ["", ""],
+      "widgets_values": [
+        "",
+        ""
+      ],
       "widgets_values_named": {
         "audio": "",
         "upload": ""
@@ -195,10 +224,16 @@
     {
       "id": 5,
       "type": "ArkSD_AudioSeparate",
-      "pos": [420, 520],
-      "size": [400, 260],
+      "pos": [
+        396.27012417009274,
+        771.661199398689
+      ],
+      "size": [
+        400,
+        260
+      ],
       "flags": {},
-      "order": 1,
+      "order": 5,
       "mode": 0,
       "inputs": [
         {
@@ -210,8 +245,11 @@
       "outputs": [
         {
           "name": "audio",
+          "shape": 6,
           "type": "AUDIO",
-          "links": [4]
+          "links": [
+            4
+          ]
         },
         {
           "name": "track_info",
@@ -226,6 +264,7 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_AudioSeparate"
       },
       "widgets_values": [
@@ -246,10 +285,16 @@
     {
       "id": 6,
       "type": "ArkSD_SaveAudio",
-      "pos": [880, 520],
-      "size": [340, 150],
+      "pos": [
+        866.2616853139759,
+        767.9143863025006
+      ],
+      "size": [
+        340,
+        150
+      ],
       "flags": {},
-      "order": 2,
+      "order": 7,
       "mode": 0,
       "inputs": [
         {
@@ -261,12 +306,14 @@
       "outputs": [
         {
           "name": "file_paths",
+          "shape": 6,
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveAudio"
       },
       "widgets_values": [
@@ -283,25 +330,36 @@
     {
       "id": 7,
       "type": "PrimitiveStringMultiline",
-      "pos": [40, 900],
-      "size": [400, 120],
+      "pos": [
+        12.523340850928065,
+        1407.0690630084478
+      ],
+      "size": [
+        400,
+        120
+      ],
       "flags": {},
-      "order": 0,
+      "order": 2,
       "mode": 0,
       "inputs": [],
       "outputs": [
         {
           "name": "STRING",
           "type": "STRING",
-          "links": [5]
+          "links": [
+            5
+          ]
         }
       ],
       "title": "Video URL",
       "properties": {
         "cnr_id": "comfy-core",
+        "ver": "0.46.4",
         "Node name for S&R": "PrimitiveStringMultiline"
       },
-      "widgets_values": ["https://example.com/your-video.mp4"],
+      "widgets_values": [
+        "https://example.com/your-video.mp4"
+      ],
       "widgets_values_named": {
         "value": "https://example.com/your-video.mp4"
       }
@@ -309,10 +367,16 @@
     {
       "id": 8,
       "type": "ArkSD_AudioDub",
-      "pos": [500, 900],
-      "size": [400, 340],
+      "pos": [
+        479.3924833054284,
+        1330.8838336089266
+      ],
+      "size": [
+        400,
+        408
+      ],
       "flags": {},
-      "order": 1,
+      "order": 6,
       "mode": 0,
       "inputs": [
         {
@@ -328,7 +392,9 @@
         {
           "name": "audio",
           "type": "AUDIO",
-          "links": [6]
+          "links": [
+            6
+          ]
         },
         {
           "name": "video",
@@ -338,12 +404,16 @@
         {
           "name": "subtitles",
           "type": "STRING",
-          "links": [7]
+          "links": [
+            7
+          ]
         },
         {
           "name": "subtitles_source",
           "type": "STRING",
-          "links": [8]
+          "links": [
+            8
+          ]
         },
         {
           "name": "duration_ms",
@@ -353,6 +423,7 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_AudioDub"
       },
       "widgets_values": [
@@ -360,35 +431,41 @@
         "https://example.com/your-video.mp4",
         "en",
         "off",
-        "",
-        "",
         "wav",
         false,
         false,
         "srt",
-        600
+        600,
+        "",
+        ""
       ],
       "widgets_values_named": {
         "api_key_name": "Ark-Main",
         "video": "https://example.com/your-video.mp4",
         "target_language": "en",
         "dialogue_enhancement": "off",
-        "custom_subtitle": "",
-        "glossaries": "",
         "output_format": "wav",
         "watermark": false,
         "include_video": false,
         "include_subtitles": "srt",
-        "timeout": 600
+        "timeout": 600,
+        "custom_subtitle": "",
+        "glossaries": ""
       }
     },
     {
       "id": 9,
       "type": "ArkSD_SaveAudio",
-      "pos": [960, 900],
-      "size": [340, 150],
+      "pos": [
+        976.236130529436,
+        1316.5210500735375
+      ],
+      "size": [
+        340,
+        150
+      ],
       "flags": {},
-      "order": 3,
+      "order": 8,
       "mode": 0,
       "inputs": [
         {
@@ -400,12 +477,14 @@
       "outputs": [
         {
           "name": "file_paths",
+          "shape": 6,
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveAudio"
       },
       "widgets_values": [
@@ -424,10 +503,16 @@
     {
       "id": 10,
       "type": "ArkSD_SaveSubtitle",
-      "pos": [960, 1100],
-      "size": [340, 130],
+      "pos": [
+        979.9830329566951,
+        1548.9934451290153
+      ],
+      "size": [
+        340,
+        160
+      ],
       "flags": {},
-      "order": 2,
+      "order": 9,
       "mode": 0,
       "inputs": [
         {
@@ -448,6 +533,7 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveSubtitle"
       },
       "widgets_values": [
@@ -466,10 +552,16 @@
     {
       "id": 11,
       "type": "ArkSD_SaveSubtitle",
-      "pos": [960, 1280],
-      "size": [340, 130],
+      "pos": [
+        980.6075166945716,
+        1792.689357095289
+      ],
+      "size": [
+        340,
+        160
+      ],
       "flags": {},
-      "order": 2,
+      "order": 10,
       "mode": 0,
       "inputs": [
         {
@@ -490,6 +582,7 @@
       ],
       "properties": {
         "aux_id": "comfyui-arksd.git",
+        "ver": "8ecefcf5b8ebafa82654c552329f3430a07ee17f",
         "Node name for S&R": "ArkSD_SaveSubtitle"
       },
       "widgets_values": [
@@ -507,34 +600,105 @@
     }
   ],
   "links": [
-    [1, 1, 0, 2, 0, "AUDIO"],
-    [2, 1, 1, 3, 0, "STRING"],
-    [3, 4, 0, 5, 0, "AUDIO"],
-    [4, 5, 0, 6, 0, "AUDIO"],
-    [5, 7, 0, 8, 0, "STRING"],
-    [6, 8, 0, 9, 0, "AUDIO"],
-    [7, 8, 2, 10, 0, "STRING"],
-    [8, 8, 3, 11, 0, "STRING"]
+    [
+      2,
+      1,
+      1,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      4,
+      0,
+      5,
+      0,
+      "AUDIO"
+    ],
+    [
+      7,
+      8,
+      2,
+      10,
+      0,
+      "STRING"
+    ],
+    [
+      8,
+      8,
+      3,
+      11,
+      0,
+      "STRING"
+    ],
+    [
+      4,
+      5,
+      0,
+      6,
+      0,
+      "AUDIO"
+    ],
+    [
+      6,
+      8,
+      0,
+      9,
+      0,
+      "AUDIO"
+    ],
+    [
+      5,
+      7,
+      0,
+      8,
+      0,
+      "STRING"
+    ],
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "AUDIO"
+    ]
   ],
   "groups": [
     {
       "id": 1,
       "title": "文生音频 / 参考生音频",
-      "bounding": [20, 0, 840, 480],
+      "bounding": [
+        13.350655691964292,
+        -127.99999682934246,
+        1251.5834146190489,
+        744.785026672304
+      ],
       "color": "#3f789e",
       "flags": {}
     },
     {
       "id": 2,
       "title": "音频分轨",
-      "bounding": [20, 490, 1220, 320],
+      "bounding": [
+        11.2574361088937,
+        659.2312219514731,
+        1258.0927933619018,
+        472.9949425369191
+      ],
       "color": "#3f789e",
       "flags": {}
     },
     {
       "id": 3,
       "title": "视频翻配",
-      "bounding": [20, 830, 1300, 620],
+      "bounding": [
+        -1.8564246162775389,
+        1238.4029550317962,
+        1392.4215683681225,
+        769.2482783258483
+      ],
       "color": "#3f789e",
       "flags": {}
     }
@@ -542,10 +706,17 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.7,
-      "offset": [200, 100]
+      "scale": 1.0248700000000006,
+      "offset": [
+        184.6212450504102,
+        364.62353424307287
+      ]
     },
-    "frontendVersion": "1.24.4"
+    "frontendVersion": "1.59.11",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
   },
   "version": 0.4
 }
