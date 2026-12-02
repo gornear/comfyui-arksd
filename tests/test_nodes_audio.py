@@ -63,3 +63,52 @@ def test_separate_schema_audio_output_is_list():
     schema = nodes_audio.ArkSD_AudioSeparate.define_schema()
     out = next(o for o in schema.outputs if o.id == "audio")
     assert out.is_output_list is True
+
+
+def test_dub_body_has_video_and_no_text():
+    body = nodes_audio.build_dub_body({
+        "video": "https://x/v.mp4", "target_language": "en",
+        "dialogue_enhancement": "off", "custom_subtitle": "", "glossaries": "",
+        "output_format": "wav", "sample_rate": "44100", "watermark": False,
+        "include_video": False, "include_subtitles": "none",
+    })
+    assert body["content"] == [
+        {"type": "video_url", "video_url": {"url": "https://x/v.mp4"}, "role": "dubbing_video"}
+    ]
+    assert body["dubbing_config"]["target_language"] == "en"
+
+
+def test_dub_body_custom_subtitle_and_glossaries_conflict():
+    with pytest.raises(ValueError):
+        nodes_audio.build_dub_body({
+            "video": "https://x/v.mp4", "target_language": "en",
+            "dialogue_enhancement": "off",
+            "custom_subtitle": "https://x/s.srt", "glossaries": "a=b",
+            "output_format": "wav", "sample_rate": "44100", "watermark": False,
+            "include_video": False, "include_subtitles": "none",
+        })
+
+
+def test_dub_body_glossaries_parsed():
+    body = nodes_audio.build_dub_body({
+        "video": "https://x/v.mp4", "target_language": "en",
+        "dialogue_enhancement": "off", "custom_subtitle": "",
+        "glossaries": "火山方舟=ModelArk\n热词",
+        "output_format": "wav", "sample_rate": "44100", "watermark": False,
+        "include_video": False, "include_subtitles": "none",
+    })
+    assert body["dubbing_config"]["glossaries"] == [
+        {"source": "火山方舟", "target": "ModelArk"},
+        {"source": "热词"},
+    ]
+
+
+def test_dub_body_include_video():
+    body = nodes_audio.build_dub_body({
+        "video": "https://x/v.mp4", "target_language": "en",
+        "dialogue_enhancement": "off", "custom_subtitle": "", "glossaries": "",
+        "output_format": "wav", "sample_rate": "44100", "watermark": False,
+        "include_video": True, "include_subtitles": "srt",
+    })
+    assert "video_url" in body["include"]
+    assert "subtitles.srt" in body["include"]

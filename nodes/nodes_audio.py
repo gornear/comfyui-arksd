@@ -16,6 +16,7 @@ Result URLs expire after 24 hours, so every artifact is downloaded in the same
 execution that produced it.
 """
 
+import io as _io
 import logging
 
 from comfy_api.latest import io
@@ -33,6 +34,15 @@ MODEL_ID = "doubao-seed-audio-1-5-261128"
 OUTPUT_FORMATS = ["wav", "mp3", "pcm", "ogg_opus"]
 SAMPLE_RATES = ["8000", "16000", "24000", "32000", "44100", "48000"]
 SUBTITLE_MODES = ["none", "srt", "jsonl", "both"]
+
+# The 30 target languages accepted by video dubbing.
+TARGET_LANGUAGES = [
+    "zh", "en", "ja", "ko", "de", "fr", "pt-BR", "th", "id", "vi",
+    "ms", "fil", "it", "ru", "nl", "pl", "tr", "sv", "es-ES", "es-MX",
+    "ar", "pt-PT", "fi", "da", "no", "cs", "hu", "el", "ro", "hi",
+]
+
+DIALOGUE_ENHANCEMENTS = ["off", "low", "medium", "high"]
 
 # The API caps reference audio at 6 clips and 30 s each.
 MAX_REFERENCE_AUDIOS = 6
@@ -96,6 +106,63 @@ def build_audio_body(params: dict) -> dict:
         "watermark": bool(params["watermark"]),
     }
     include = include_list(params.get("include_subtitles") or "none")
+    if include:
+        body["include"] = include
+    return body
+
+
+def _parse_glossaries(text: str) -> list[dict]:
+    """Parse ``source=target`` or bare ``source`` lines into glossary entries."""
+    entries = []
+    for line in (text or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if "=" in line:
+            source, target = line.split("=", 1)
+            entries.append({"source": source.strip(), "target": target.strip()})
+        else:
+            entries.append({"source": line})
+    return entries
+
+
+def build_dub_body(params: dict) -> dict:
+    """Assemble a video dubbing request body.
+
+    Dubbing takes a video and no prompt. ``custom_subtitle`` and ``glossaries``
+    are mutually exclusive, so passing both is refused before the request.
+    """
+    custom_subtitle = (params.get("custom_subtitle") or "").strip()
+    glossaries = (params.get("glossaries") or "").strip()
+    if custom_subtitle and glossaries:
+        raise ValueError(
+            "ArkSD Audio Dub: custom_subtitle and glossaries cannot be used "
+            "together. Provide one or the other."
+        )
+
+    dubbing_config: dict = {
+        "target_language": params["target_language"],
+        "dialogue_enhancement": params["dialogue_enhancement"],
+    }
+    if custom_subtitle:
+        dubbing_config["custom_subtitle"] = {"format": "srt", "url": custom_subtitle}
+    elif glossaries:
+        dubbing_config["glossaries"] = _parse_glossaries(glossaries)
+
+    include = include_list(params.get("include_subtitles") or "none")
+    if params.get("include_video"):
+        include.append("video_url")
+
+    body: dict = {
+        "model": MODEL_ID,
+        "content": [
+            {"type": "video_url", "video_url": {"url": params["video"]}, "role": "dubbing_video"}
+        ],
+        "output_format": params["output_format"],
+        "audio_config": {"sample_rate": int(params["sample_rate"])},
+        "dubbing_config": dubbing_config,
+        "watermark": bool(params["watermark"]),
+    }
     if include:
         body["include"] = include
     return body
@@ -329,3 +396,101 @@ class ArkSD_AudioSeparate(io.ComfyNode):
         duration_ms = int((response.get("usage") or {}).get("duration_ms") or 0)
         LOGGER.info("[ArkSD] separation returned %d tracks", len(tracks))
         return io.NodeOutput(tracks, track_info_text(entries), duration_ms)
+
+
+class ArkSD_AudioDub(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ArkSD_AudioDub",
+            display_name="ArkSD Audio Dub",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seed Audio 1.5 video dubbing. Replaces the video's "
+                "soundtrack with a dub in the target language. By default the "
+                "model translates the original speech; supply a subtitle URL to "
+                "dub strictly to that text and timeline instead."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "api_key_name",
+                    options=config.list_api_key_names() or ["<none>"],
+                    tooltip="Which entry of api_keys.json to use.",
+                ),
+                io.String.Input(
+                    "video",
+                    default="",
+                    tooltip="Video URL (HTTP(S) or tos://). Ark requires a web url, so a local file is not accepted.",
+                ),
+                io.Combo.Input("target_language", options=TARGET_LANGUAGES, default="en"),
+                io.Combo.Input("dialogue_enhancement", options=DIALOGUE_ENHANCEMENTS, default="off"),
+                io.String.Input(
+                    "custom_subtitle",
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "SRT file URL to dub to. When set, the model skips "
+                        "translation and no subtitles are returned. Mutually "
+                        "exclusive with glossaries."
+                    ),
+                ),
+                io.String.Input(
+                    "glossaries",
+                    multiline=True,
+                    default="",
+                    optional=True,
+                    tooltip=(
+                        "One term per line: 'source=target' for a translation, or "
+                        "'source' for a hotword. Mutually exclusive with custom_subtitle."
+                    ),
+                ),
+                io.Combo.Input("output_format", options=OUTPUT_FORMATS, default="wav"),
+                io.Combo.Input("sample_rate", options=SAMPLE_RATES, default="44100"),
+                io.Boolean.Input("watermark", default=False, tooltip="Add the audio rhythm watermark."),
+                io.Boolean.Input("include_video", default=False, tooltip="Also return the video with the dubbed audio."),
+                io.Combo.Input(
+                    "include_subtitles",
+                    options=SUBTITLE_MODES,
+                    default="none",
+                    tooltip="Also return the translated and original subtitles.",
+                ),
+                io.Int.Input("timeout", default=600, min=30, max=3600, step=10, tooltip="HTTP timeout in seconds."),
+            ],
+            outputs=[
+                io.Audio.Output("audio"),
+                io.Video.Output("video", tooltip="The dubbed video, only when include_video is on."),
+                io.String.Output("subtitles", tooltip="Translated subtitles, empty when not requested."),
+                io.String.Output("subtitles_source", tooltip="Original-language subtitles, empty when not requested."),
+                io.Int.Output("duration_ms", tooltip="Dubbed audio duration in milliseconds."),
+            ],
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        api_key = config.get_api_key(kwargs["api_key_name"])
+        video_ref = _normalize_video(kwargs["video"], 0, REFERENCE_SPEC)
+        body = build_dub_body({
+            "video": video_ref,
+            "target_language": kwargs["target_language"],
+            "dialogue_enhancement": kwargs["dialogue_enhancement"],
+            "custom_subtitle": kwargs.get("custom_subtitle") or "",
+            "glossaries": kwargs.get("glossaries") or "",
+            "output_format": kwargs["output_format"],
+            "sample_rate": kwargs["sample_rate"],
+            "watermark": kwargs["watermark"],
+            "include_video": kwargs["include_video"],
+            "include_subtitles": kwargs["include_subtitles"],
+        })
+        LOGGER.info("[ArkSD] dubbing request (target=%s)", kwargs["target_language"])
+        response = await audio_client.generate(api_key, body)
+
+        audio = audio_utils.decode_audio(await audio_client.download(audio_client.audio_urls(response)[0]["url"]))
+        video_url = (response.get("content") or {}).get("video_url")
+        if video_url:
+            video = VideoFromFile(_io.BytesIO(await audio_client.download(video_url)))
+        else:
+            video = ExecutionBlocker("include_video is off, so no dubbed video was returned.")
+        subtitles = await _download_subtitles(response, "subtitles")
+        subtitles_source = await _download_subtitles(response, "subtitles_source")
+        duration_ms = int((response.get("usage") or {}).get("duration_ms") or 0)
+        return io.NodeOutput(audio, video, subtitles, subtitles_source, duration_ms)
