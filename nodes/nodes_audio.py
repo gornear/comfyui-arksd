@@ -77,9 +77,16 @@ def include_list(mode: str) -> list[str]:
     return []
 
 
+# ogg_opus only supports 48000 Hz, so the chosen rate is overridden for it.
+OPUS_SAMPLE_RATE = 48000
+
+
 def _audio_config(params: dict) -> dict:
+    sample_rate = int(params["sample_rate"])
+    if params["output_format"] == "ogg_opus":
+        sample_rate = OPUS_SAMPLE_RATE
     return {
-        "sample_rate": int(params["sample_rate"]),
+        "sample_rate": sample_rate,
         "speech_rate": int(params["speech_rate"]),
         "loudness_rate": int(params["loudness_rate"]),
         "pitch_rate": int(params["pitch_rate"]),

@@ -30,6 +30,16 @@ def test_reference_body_roles():
     assert "reference_image" in roles
 
 
+def test_ogg_opus_forces_48000_sample_rate():
+    body = nodes_audio.build_audio_body(_params(output_format="ogg_opus", sample_rate="44100"))
+    assert body["audio_config"]["sample_rate"] == 48000
+
+
+def test_non_opus_keeps_the_chosen_sample_rate():
+    body = nodes_audio.build_audio_body(_params(output_format="mp3", sample_rate="16000"))
+    assert body["audio_config"]["sample_rate"] == 16000
+
+
 def test_include_list_modes():
     assert nodes_audio.include_list("none") == []
     assert nodes_audio.include_list("srt") == ["subtitles.srt"]

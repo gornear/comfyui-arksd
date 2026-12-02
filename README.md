@@ -156,7 +156,8 @@ git pull
   `file://` 音色 ID 字符串，最多 6 段、每段 30 秒。
 - 参考图片与参考音频/视频**不能同时传入**（方舟限制）。
 - 参考视频只接受 URL，本地视频会被拒绝并给出提示。
-- `audio_config` 可调语速 / 音量 / 音调 / 采样率。
+- `audio_config` 可调语速 / 音量 / 音调 / 采样率。选 `ogg_opus` 时采样率会
+  自动固定为 48000（该格式仅支持此值）。
 - `include_subtitles` 可选 `none` / `srt` / `jsonl` / `both`，字幕以文本输出，
   可直接接 **ArkSD Save Subtitle**。
 - 输出单条 `AUDIO`，可接任意原生音频节点。
