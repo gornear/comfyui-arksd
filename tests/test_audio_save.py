@@ -71,3 +71,12 @@ def test_resolve_format_from_list_of_dict():
 
 def test_resolve_format_flac_has_no_quality():
     assert audio_save.resolve_format({"format": "flac"}) == ("flac", None)
+
+
+def test_resolve_format_unwraps_list_valued_fields():
+    """is_input_list wraps the DynamicCombo's inner fields in lists too."""
+    assert audio_save.resolve_format({"format": ["mp3"], "quality": ["V0"]}) == ("mp3", "V0")
+
+
+def test_resolve_format_unwraps_list_of_dict_with_list_fields():
+    assert audio_save.resolve_format([{"format": ["ogg_opus"], "quality": ["128k"]}]) == ("ogg_opus", "128k")

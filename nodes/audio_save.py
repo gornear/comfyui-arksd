@@ -45,16 +45,22 @@ def track_suffix(audio: dict) -> str:
     return f"-{track_type}" if track_type else ""
 
 
+def _unwrap(value):
+    """Return the scalar inside a one-element list, or the value itself."""
+    if isinstance(value, list):
+        return value[0] if value else None
+    return value
+
+
 def resolve_format(value) -> tuple[str, str | None]:
     """Return ``(format, quality)`` from a DynamicCombo value.
 
-    With ``is_input_list`` the value may arrive as a dict or a one-element
-    list of dicts; both are accepted. ``flac`` has no quality option, so its
-    quality is None.
+    With ``is_input_list`` the value arrives as a one-element list of dicts
+    whose fields are themselves one-element lists, so both layers are
+    unwrapped. ``flac`` has no quality option, so its quality is None.
     """
-    if isinstance(value, list):
-        value = value[0]
-    return value["format"], value.get("quality")
+    value = _unwrap(value)
+    return _unwrap(value["format"]), _unwrap(value.get("quality"))
 
 
 def _encode_audio(waveform, sample_rate: int, file_format: str, quality: str) -> bytes:
