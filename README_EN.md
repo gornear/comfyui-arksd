@@ -193,20 +193,29 @@ Anything over a limit is refused before the request is sent, with the real
 limit named in the error. To use longer or larger footage, upload it to your
 Ark asset library and pass the `asset://` id, or host it at a public URL.
 
-**Video cannot be inlined.** Ark requires `reference_video` to be a web url or
-an `asset://` id and rejects a base64 data URI, so connecting **Load Video** to
-`reference_video_N` fails before submitting. Upload the clip to your Ark asset
-library and read the `asset://` id with **ArkSD Asset**, or host it publicly
-and pass that string.
+**Video cannot be inlined.** In Ark's docs, `content.video_url.url` accepts a
+**public URL** or an **asset id** (`asset://`) only — unlike `image_url.url`
+and `audio_url.url`, both of which also list a Base64 form. Connecting
+**Load Video** to `reference_video_N` therefore fails before submitting.
+Upload the clip to your Ark asset library and read the `asset://` id with
+**ArkSD Asset**, or host it publicly and pass that string.
 
-A local video's duration is still gated as in the table above. Ark applies
-further server-side rules to a reference video: MP4 or MOV (H.264 or H.265
-with AAC or MP3), 24–60 FPS, an aspect ratio in 0.4–2.5, and at most 200 MB
-per clip. Those are checked by Ark on submit and come back as an API error.
+A local video's duration is still gated as in the table above. Ark checks the
+rest on submit and returns an API error when it does not match:
 
-The 30 MB audio cap is this plugin's gate, because Ark limits the whole
-request body to 64 MB; WAV is uncompressed, so it usually hits before Ark's
-own limit does.
+| Item | Requirement |
+|---|---|
+| Container and codec | MP4 (`video/mp4`) or MOV (`video/quicktime`); H.264/AVC or H.265/HEVC video, AAC or MP3 audio (MOV also allows PCM) |
+| Resolution | 480p, 720p, 1080p, 4K |
+| Frame rate | 24–60 FPS |
+| Aspect ratio | 0.4–2.5 |
+| Edge length | 300–6000 px |
+| Size | at most 200 MB per clip |
+
+The 30 MB audio cap is this plugin's gate: Ark allows 15 MB for the compressed
+original, but the decoded waveform is re-encoded as uncompressed WAV, so 15 MB
+would refuse clips that would otherwise fit. The relaxed cap leaves room for
+WAV inflation without filling the 64 MB request body.
 
 **No format conversion and no ffmpeg are involved.** ComfyUI decodes whatever
 container you load (mp4, mov, mp3, wav, flac, m4a) into an in-memory value
