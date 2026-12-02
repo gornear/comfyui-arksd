@@ -172,26 +172,33 @@ ArkSD LLM ──text──> ArkSD Texts ──text──> ArkSD Seedance 2.5.pro
 | Slot | Accepts | Notes |
 |---|---|---|
 | `reference_image_N` | `IMAGE` or `STRING` | A `LoadImage` output is converted to base64 automatically |
-| `reference_video_N` | `VIDEO` or `STRING` | A `LoadVideo` output is inlined as base64 within the limits below; a string is an `asset://<id>` or a public URL |
+| `reference_video_N` | `VIDEO` or `STRING` | Must be an `asset://<id>` or a public URL; a `LoadVideo` output is refused before submitting, with both ways forward named |
 | `reference_audio_N` | `AUDIO` or `STRING` | A `LoadAudio` output is inlined as WAV within the limits below; a string is an `asset://<id>` or a public URL |
 
 All three slots accept either a ComfyUI value or a string. When a string is
 connected it is used as-is: an `asset://<id>`, a public URL, or a `data:` URI.
 
-### Local video and audio references
+### Local audio references
 
-Local media can be connected straight from **Load Video** and **Load Audio**.
-It is inlined as base64 only when it passes both gates:
+Audio can be connected straight from **Load Audio**. It is inlined as base64
+only when it passes both gates:
 
-| Gate | Video | Audio |
-|---|---|---|
-| Size | 30 MB | 30 MB |
-| Duration | Seedance 2.0 / Fast / Mini: 15 s<br>Seedance 2.5 / 2.5 Flash: 30 s | Seedance 2.0 / Fast / Mini: 15 s<br>Seedance 2.5 / 2.5 Flash: 30 s |
-| Encoding | base64 of the original file | 16-bit PCM WAV, then base64 |
+| Gate | Audio |
+|---|---|
+| Size | 30 MB |
+| Duration | Seedance 2.0 / Fast / Mini: 15 s<br>Seedance 2.5 / 2.5 Flash: 30 s |
+| Encoding | 16-bit PCM WAV, then base64 |
 
 Anything over a limit is refused before the request is sent, with the real
 limit named in the error. To use longer or larger footage, upload it to your
 Ark asset library and pass the `asset://` id, or host it at a public URL.
+
+**Video cannot be inlined.** Ark requires `reference_video` to be a web url
+(an `asset://` id counts) and rejects a base64 data URI, so connecting
+**Load Video** to `reference_video_N` fails before submitting. Upload the clip
+to your Ark asset library and read the `asset://` id with **ArkSD Asset**, or
+host it publicly and pass that string. A local video's duration is still
+gated as in the table above.
 
 The 30 MB cap exists because Ark limits the whole request body to 64 MB.
 

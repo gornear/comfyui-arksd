@@ -160,27 +160,32 @@ ArkSD LLM ──text──> ArkSD Texts ──text──> ArkSD Seedance 2.5.pro
 | 插槽 | 接受类型 | 说明 |
 |---|---|---|
 | `reference_image_N` | `IMAGE` 或 `STRING` | `LoadImage` 的输出会自动转 base64 |
-| `reference_video_N` | `VIDEO` 或 `STRING` | `LoadVideo` 的输出按下方限额转成 base64；字符串则视为 `asset://<id>` 或公网 URL |
+| `reference_video_N` | `VIDEO` 或 `STRING` | 必须是 `asset://<id>` 或公网 URL；接 `LoadVideo` 会在提交前报错并给出这两条出路 |
 | `reference_audio_N` | `AUDIO` 或 `STRING` | `LoadAudio` 的输出按下方限额转成 WAV；字符串则视为 `asset://<id>` 或公网 URL |
 
 三种插槽都同时接受 ComfyUI 的值和字符串。连接字符串时会原样使用：可以是
 `asset://<id>`、公网 URL，或 `data:` URI。
 
-### 本地视频与音频参考
+### 本地音频参考
 
-本地素材可以直接从 **Load Video** 和 **Load Audio** 连入。只有同时满足两项
-限制时才会以 base64 内联发送：
+音频可以直接从 **Load Audio** 连入。只有同时满足两项限制时才会以 base64
+内联发送：
 
-| 限制 | 视频 | 音频 |
-|---|---|---|
-| 体积 | 30 MB | 30 MB |
-| 时长 | Seedance 2.0 / Fast / Mini：15 秒<br>Seedance 2.5 / 2.5 Flash：30 秒 | Seedance 2.0 / Fast / Mini：15 秒<br>Seedance 2.5 / 2.5 Flash：30 秒 |
-| 编码 | 原文件 base64 | 16-bit PCM WAV，再 base64 |
+| 限制 | 音频 |
+|---|---|
+| 体积 | 30 MB |
+| 时长 | Seedance 2.0 / Fast / Mini：15 秒<br>Seedance 2.5 / 2.5 Flash：30 秒 |
+| 编码 | 16-bit PCM WAV，再 base64 |
 
 超出任一限制都会在请求发出前被拒绝，错误信息里会写明真实限额。要用更长或更大
 的素材，请上传到方舟素材库后传 `asset://` ID，或放到公网 URL。
 
-30 MB 的上限是因为方舟限制整个请求体为 64 MB。
+**视频不能内联。** 方舟要求 `reference_video` 必须是公网 URL（`asset://` 也算），
+不接受 base64 data URI，因此接 **Load Video** 到 `reference_video_N` 会在提交
+前直接报错。请把片段上传到方舟素材库后用 **ArkSD Asset** 节点取 `asset://` ID，
+或放到公网 URL 后传字符串。本地视频的时长仍会按上表校验。
+
+音频 30 MB 的上限是因为方舟限制整个请求体为 64 MB。
 
 **不涉及格式转换，也不需要 ffmpeg。** ComfyUI 在节点拿到数据之前就已把各种
 容器格式（mp4、mov、mp3、wav、flac、m4a）解码成内存中的值，因此不存在格式不
