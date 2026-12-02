@@ -101,6 +101,32 @@ def build_audio_body(params: dict) -> dict:
     return body
 
 
+def build_separate_body(params: dict) -> dict:
+    """Assemble an audio separation request body.
+
+    Separation does not accept ``audio_config``, so it is omitted rather than
+    sent with defaults.
+    """
+    content: list[dict] = []
+    if params.get("prompt"):
+        content.append({"type": "text", "text": params["prompt"]})
+    content.append({"type": "audio_url", "audio_url": {"url": params["audio"]}, "role": "separate_audio"})
+    return {
+        "model": MODEL_ID,
+        "content": content,
+        "output_format": params["output_format"],
+        "watermark": bool(params["watermark"]),
+    }
+
+
+def track_info_text(audios: list[dict]) -> str:
+    """Describe each separated track as ``"<n>. <type> - <description>"``."""
+    lines = []
+    for index, entry in enumerate(audios, start=1):
+        lines.append(f"{index}. {entry.get('type', '')} - {entry.get('description', '')}")
+    return "\n".join(lines)
+
+
 async def _download_subtitles(response: dict, key: str) -> str:
     """Download the first subtitle artifact under ``key`` as text, or ''."""
     entries = audio_client.subtitle_urls(response, key)
@@ -233,3 +259,73 @@ class ArkSD_Audio(io.ComfyNode):
         subtitles = await _download_subtitles(response, "subtitles")
         duration_ms = int((response.get("usage") or {}).get("duration_ms") or 0)
         return io.NodeOutput(audio, subtitles, duration_ms)
+
+
+class ArkSD_AudioSeparate(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ArkSD_AudioSeparate",
+            display_name="ArkSD Audio Separate",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seed Audio 1.5 audio separation. Splits one audio into "
+                "up to six tracks (speaker / sfx / bgm / composite). The audio "
+                "output is a list; connect it to ArkSD Save Audio to write every "
+                "track, or to a list-aware node."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "api_key_name",
+                    options=config.list_api_key_names() or ["<none>"],
+                    tooltip="Which entry of api_keys.json to use.",
+                ),
+                io.String.Input(
+                    "prompt",
+                    multiline=True,
+                    default="",
+                    tooltip=(
+                        "Describe the split, e.g. 'separate vocals and BGM'. Name "
+                        "several categories in one track to get a composite track."
+                    ),
+                ),
+                io.MultiType.Input(
+                    "audio",
+                    [io.Audio, io.String],
+                    tooltip="Audio to split: a ComfyUI AUDIO (inlined as WAV) or a URL / file:// string.",
+                ),
+                io.Combo.Input("output_format", options=OUTPUT_FORMATS, default="wav"),
+                io.Combo.Input("sample_rate", options=SAMPLE_RATES, default="44100"),
+                io.Boolean.Input("watermark", default=False, tooltip="Add the audio rhythm watermark."),
+                io.Int.Input("timeout", default=600, min=30, max=3600, step=10, tooltip="HTTP timeout in seconds."),
+            ],
+            outputs=[
+                io.Audio.Output("audio", is_output_list=True),
+                io.String.Output("track_info", tooltip="One line per track: '<n>. <type> - <description>'."),
+                io.Int.Output("duration_ms", tooltip="Total separated audio duration in milliseconds."),
+            ],
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        api_key = config.get_api_key(kwargs["api_key_name"])
+        audio_ref = _normalize_audio(kwargs["audio"], 0, SEPARATE_SPEC)
+        body = build_separate_body({
+            "prompt": kwargs.get("prompt") or "",
+            "audio": audio_ref,
+            "output_format": kwargs["output_format"],
+            "sample_rate": kwargs["sample_rate"],
+            "watermark": kwargs["watermark"],
+        })
+        LOGGER.info("[ArkSD] separation request")
+        response = await audio_client.generate(api_key, body)
+
+        entries = audio_client.audio_urls(response)
+        tracks = []
+        for entry in entries:
+            track = audio_utils.decode_audio(await audio_client.download(entry["url"]))
+            track["track_type"] = entry.get("type", "")
+            tracks.append(track)
+        duration_ms = int((response.get("usage") or {}).get("duration_ms") or 0)
+        LOGGER.info("[ArkSD] separation returned %d tracks", len(tracks))
+        return io.NodeOutput(tracks, track_info_text(entries), duration_ms)

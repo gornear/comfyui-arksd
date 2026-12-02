@@ -40,3 +40,26 @@ def test_schema_audio_output_is_single():
     schema = nodes_audio.ArkSD_Audio.define_schema()
     out = next(o for o in schema.outputs if o.id == "audio")
     assert out.is_output_list is False
+
+
+def test_separate_body_has_no_audio_config():
+    body = nodes_audio.build_separate_body({
+        "prompt": "split", "audio": "https://x/a.mp3",
+        "output_format": "wav", "sample_rate": "44100", "watermark": False,
+    })
+    assert "audio_config" not in body
+    assert body["content"][1]["role"] == "separate_audio"
+
+
+def test_track_info_text():
+    audios = [
+        {"type": "speaker", "description": "male voice"},
+        {"type": "bgm", "description": "piano"},
+    ]
+    assert nodes_audio.track_info_text(audios) == "1. speaker - male voice\n2. bgm - piano"
+
+
+def test_separate_schema_audio_output_is_list():
+    schema = nodes_audio.ArkSD_AudioSeparate.define_schema()
+    out = next(o for o in schema.outputs if o.id == "audio")
+    assert out.is_output_list is True
