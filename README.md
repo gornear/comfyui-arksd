@@ -189,8 +189,9 @@ git pull
 - `dialogue_enhancement` 可选 `off` / `low` / `medium` / `high`，压低背景音
   突出人声。
 - `include_video` 为真时额外返回带配音的视频。
-- `include_subtitles` 默认 `srt`，同时返回译文与原文两套字幕；用
-  `custom_subtitle` 时方舟不返回字幕，该参数被忽略。
+- `include_subtitles` 默认 `srt`，同时请求译文（`subtitles`）与原文
+  （`subtitles_source`）两套字幕；用 `custom_subtitle` 时方舟不返回字幕，
+  该参数被忽略。
 
 ### ArkSD Save Audio
 

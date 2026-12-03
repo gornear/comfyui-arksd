@@ -164,6 +164,29 @@ def test_dub_body_has_no_audio_config():
     assert "audio_config" not in body
 
 
+def test_dub_body_requests_source_subtitles_too():
+    """subtitles_source is a separate include entry from subtitles."""
+    body = nodes_audio.build_dub_body({
+        "video": "https://x/v.mp4", "target_language": "en",
+        "dialogue_enhancement": "off", "custom_subtitle": "", "glossaries": "",
+        "output_format": "wav", "watermark": False,
+        "include_video": False, "include_subtitles": "srt",
+    })
+    assert "subtitles.srt" in body["include"]
+    assert "subtitles_source.srt" in body["include"]
+
+
+def test_dub_body_jsonl_requests_source_jsonl():
+    body = nodes_audio.build_dub_body({
+        "video": "https://x/v.mp4", "target_language": "en",
+        "dialogue_enhancement": "off", "custom_subtitle": "", "glossaries": "",
+        "output_format": "wav", "watermark": False,
+        "include_video": False, "include_subtitles": "jsonl",
+    })
+    assert "subtitles.jsonl" in body["include"]
+    assert "subtitles_source.jsonl" in body["include"]
+
+
 def test_dub_body_include_video():
     body = nodes_audio.build_dub_body({
         "video": "https://x/v.mp4", "target_language": "en",

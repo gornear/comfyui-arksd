@@ -79,6 +79,25 @@ def include_list(mode: str) -> list[str]:
     return []
 
 
+def dub_include_list(mode: str) -> list[str]:
+    """Subtitle includes for dubbing, which also returns the source language.
+
+    ``subtitles_source`` is a separate include entry from ``subtitles``, so
+    both must be requested to get the translated and original subtitles.
+    """
+    return include_list(mode) + [f"subtitles_source.{fmt}" for fmt in _subtitle_formats(mode)]
+
+
+def _subtitle_formats(mode: str) -> list[str]:
+    if mode == "srt":
+        return ["srt"]
+    if mode == "jsonl":
+        return ["jsonl"]
+    if mode == "both":
+        return ["srt", "jsonl"]
+    return []
+
+
 # ogg_opus only supports 48000 Hz, so the chosen rate is overridden for it.
 OPUS_SAMPLE_RATE = 48000
 
@@ -168,7 +187,7 @@ def build_dub_body(params: dict) -> dict:
     elif glossaries:
         dubbing_config["glossaries"] = _parse_glossaries(glossaries)
 
-    include = include_list(params.get("include_subtitles") or "none")
+    include = dub_include_list(params.get("include_subtitles") or "none")
     if params.get("include_video"):
         include.append("video_url")
 
