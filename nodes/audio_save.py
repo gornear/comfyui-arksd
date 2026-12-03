@@ -126,7 +126,10 @@ class ArkSD_SaveSubtitle(io.ComfyNode):
     def execute(cls, subtitles, filename_prefix, format, output_dir) -> io.NodeOutput:
         text = subtitles or ""
         if not text.strip():
-            raise ValueError("ArkSD Save Subtitle: the subtitles input is empty, nothing to save.")
+            # An empty subtitle is a valid no-op: the upstream node may not have
+            # requested subtitles. Skip rather than fail the whole workflow.
+            LOGGER.info("[ArkSD] no subtitle text to save; skipping")
+            return io.NodeOutput("")
 
         file_format = detect_format(text) if format == "auto" else format
         full_folder, filename, counter, subfolder, _ = folder_paths.get_save_image_path(

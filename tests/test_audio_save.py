@@ -35,6 +35,14 @@ def test_save_subtitle_is_an_output_node():
     assert audio_save.ArkSD_SaveSubtitle.define_schema().is_output_node is True
 
 
+def test_save_subtitle_skips_empty_input(tmp_path, monkeypatch):
+    """An empty subtitle is a valid no-op, not a workflow-breaking error."""
+    monkeypatch.setattr(audio_save, "_output_directory", lambda folder: str(tmp_path))
+    result = audio_save.ArkSD_SaveSubtitle.execute("", "subtitle/ComfyUI", "auto", "output")
+    assert result.result[0] == ""
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_save_audio_format_is_dynamic_combo():
     from comfy_api.latest import io
 

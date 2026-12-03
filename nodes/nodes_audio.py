@@ -477,8 +477,12 @@ class ArkSD_AudioDub(io.ComfyNode):
                 io.Combo.Input(
                     "include_subtitles",
                     options=SUBTITLE_MODES,
-                    default="none",
-                    tooltip="Also return the translated and original subtitles.",
+                    default="srt",
+                    tooltip=(
+                        "Also return the translated and original subtitles. "
+                        "Ignored when custom_subtitle is set, since Ark returns "
+                        "no subtitles in that mode."
+                    ),
                 ),
                 io.Int.Input("timeout", default=600, min=30, max=3600, step=10, tooltip="HTTP timeout in seconds."),
             ],

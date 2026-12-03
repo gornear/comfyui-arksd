@@ -175,6 +175,13 @@ def test_dub_body_include_video():
     assert "subtitles.srt" in body["include"]
 
 
+def test_dub_defaults_to_requesting_subtitles():
+    """The node has subtitle outputs, so it should ask for them by default."""
+    schema = nodes_audio.ArkSD_AudioDub.define_schema()
+    subs = next(i for i in schema.inputs if i.id == "include_subtitles")
+    assert subs.default == "srt"
+
+
 def test_all_audio_nodes_importable():
     from nodes.nodes_audio import ArkSD_Audio, ArkSD_AudioSeparate, ArkSD_AudioDub
     from nodes.audio_save import ArkSD_SaveAudio, ArkSD_SaveSubtitle

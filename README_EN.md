@@ -205,6 +205,9 @@ download every artifact in the same execution.
 - `dialogue_enhancement` is `off` / `low` / `medium` / `high`, lowering the
   background to make the voice stand out.
 - `include_video` also returns the video with the dubbed audio.
+- `include_subtitles` defaults to `srt`, returning both the translated and
+  original subtitles; with `custom_subtitle` Ark returns no subtitles, so the
+  setting is ignored.
 
 ### ArkSD Save Audio
 
@@ -220,6 +223,8 @@ download every artifact in the same execution.
 - Writes subtitle text to `output/` (or `temp/`).
 - With `format=auto` the type is detected from the content: SRT when it
   contains `-->`, otherwise JSONL.
+- An empty input is **skipped** (no file, no error), since the upstream node
+  may not have requested subtitles.
 
 ## Text generation
 

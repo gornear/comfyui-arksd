@@ -189,6 +189,8 @@ git pull
 - `dialogue_enhancement` 可选 `off` / `low` / `medium` / `high`，压低背景音
   突出人声。
 - `include_video` 为真时额外返回带配音的视频。
+- `include_subtitles` 默认 `srt`，同时返回译文与原文两套字幕；用
+  `custom_subtitle` 时方舟不返回字幕，该参数被忽略。
 
 ### ArkSD Save Audio
 
@@ -202,6 +204,7 @@ git pull
 
 - 把字幕文本写入 `output/`（或 `temp/`）。
 - `format=auto` 时按内容判断：含 `-->` 视为 SRT，否则视为 JSONL。
+- 输入为空时**跳过**（不写文件、不报错），因为上游可能没有请求字幕。
 
 ## 文本生成
 
