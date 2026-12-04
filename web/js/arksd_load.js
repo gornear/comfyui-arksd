@@ -296,13 +296,7 @@ function buildPicker(node, config, combo) {
 
 function buildFolderButton(node, refresh) {
 	return el("button", {
-		style: {
-			width: "100%",
-			padding: "4px 6px",
-			// Lock the widget height so resizing the node does not stretch it.
-			"--comfy-widget-min-height": "28px",
-			"--comfy-widget-max-height": "28px",
-		},
+		style: { width: "100%", padding: "4px 6px" },
 		onclick: async () => {
 			try {
 				const payload = await fetchJson("/arksd/load/pick");
