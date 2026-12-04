@@ -233,7 +233,7 @@ class ArkSDLoadVideo(io.ComfyNode):
                 io.Int.Input("max_depth", default=1, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
             ],
             outputs=[
-                io.Video.Output("file"),
+                io.Video.Output("video"),
             ],
         )
 
