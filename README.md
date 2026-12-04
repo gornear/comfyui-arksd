@@ -115,6 +115,9 @@ git pull
 | **ArkSD Audio Dub** | Seed Audio 1.5 视频翻配，输出音频、可选视频与字幕 |
 | **ArkSD Save Audio** | 保存音频为 mp3 / flac / ogg_opus，支持列表 |
 | **ArkSD Save Subtitle** | 保存字幕为 srt / jsonl，自动识别格式 |
+| **ArkSD Load Image** | 从任意文件夹加载图片，下拉带缩略图 |
+| **ArkSD Load Audio** | 从任意文件夹加载音频，下拉带图标、选中可试听 |
+| **ArkSD Load Video** | 从任意文件夹加载视频，下拉带缩略图 |
 
 ### Seedance 2.5 首帧 / 首尾帧
 
@@ -232,6 +235,32 @@ ArkSD LLM ──text──> ArkSD Texts ──text──> ArkSD Seedance 2.5.pro
 ```
 
 ## 参考素材
+
+### 从任意文件夹加载
+
+官方的 Load Image / Load Audio / Load Video 只能看到 `input/` 根目录。这三个
+ArkSD 节点可以从**任意文件夹**读取（默认 `input/`）：
+
+| 参数 | 说明 |
+|---|---|
+| `location` | 文件夹路径。留空表示 `input/`；可填绝对路径，或点旁边的 **pick folder** 按钮弹原生选择框 |
+| `recursive` | 是否递归扫描子文件夹，默认开启 |
+| `max_depth` | 递归层数，默认 3（`location/a/b/c/file` 能扫到，再深一层扫不到） |
+
+下拉列表每行显示缩略图（图片/视频）或音符图标（音频），选中后节点上显示预览。
+
+**允许的根目录**：默认只允许 `input/`。要读取其他文件夹，设置环境变量
+`ARKSD_LOAD_ROOTS`，多个路径用系统分隔符隔开：
+
+- Linux / macOS（`:`）：`export ARKSD_LOAD_ROOTS=/mnt/nas/refs:/data/assets`
+- Windows（`;`）：`set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`
+
+未设置时只允许 `input/`。
+
+> **安全提示**：`location` 能指向允许根目录内的任何文件夹，这些文件夹里的
+> 文件对**任何能访问 ComfyUI 服务端口的人**都可读。请只把确实需要共享的目录
+> 加入 `ARKSD_LOAD_ROOTS`，不要把整个磁盘或家目录加进去。文件夹选择按钮在
+> ComfyUI 进程所在机器上弹窗，仅适合本机使用。
 
 | 插槽 | 接受类型 | 说明 |
 |---|---|---|

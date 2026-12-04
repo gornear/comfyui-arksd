@@ -120,6 +120,9 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Audio Dub** | Seed Audio 1.5 video dubbing; audio, optional video, subtitles |
 | **ArkSD Save Audio** | Save audio as mp3 / flac / ogg_opus; accepts a list |
 | **ArkSD Save Subtitle** | Save subtitles as srt / jsonl, format auto-detected |
+| **ArkSD Load Image** | Load an image from any folder, dropdown with thumbnails |
+| **ArkSD Load Audio** | Load audio from any folder, dropdown with icons and a player |
+| **ArkSD Load Video** | Load a video from any folder, dropdown with thumbnails |
 
 ### Seedance 2.5 first / last frame
 
@@ -254,6 +257,36 @@ ArkSD LLM ──text──> ArkSD Texts ──text──> ArkSD Seedance 2.5.pro
 ```
 
 ## Reference inputs
+
+### Loading from any folder
+
+The official Load Image / Load Audio / Load Video nodes only see the root of
+`input/`. These three ArkSD nodes read from **any folder** (default `input/`):
+
+| Input | Meaning |
+|---|---|
+| `location` | Folder path. Empty means `input/`; an absolute path is allowed, or click the **pick folder** button for a native picker |
+| `recursive` | Scan subfolders, on by default |
+| `max_depth` | How many levels to recurse, default 3 (`location/a/b/c/file` is reached, one level deeper is not) |
+
+The dropdown shows a thumbnail per row (image/video) or a note icon (audio);
+selecting a file shows a preview on the node.
+
+**Allowed roots**: only `input/` is allowed by default. To read other folders,
+set the `ARKSD_LOAD_ROOTS` environment variable, with paths separated by the
+platform separator:
+
+- Linux / macOS (`:`): `export ARKSD_LOAD_ROOTS=/mnt/nas/refs:/data/assets`
+- Windows (`;`): `set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`
+
+When unset, only `input/` is allowed.
+
+> **Security note**: `location` can point at any folder inside the allowed
+> roots, and those files are readable by **anyone who can reach the ComfyUI
+> server port**. Only add folders you actually mean to share to
+> `ARKSD_LOAD_ROOTS`; do not add a whole disk or your home directory. The folder
+> picker opens on the machine running the ComfyUI process, so it is for local
+> use only.
 
 | Slot | Accepts | Notes |
 |---|---|---|
