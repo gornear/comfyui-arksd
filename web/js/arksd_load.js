@@ -3,9 +3,9 @@
 // The official combo dropdown builds its thumbnail URL from the file name only
 // (frontend 1.59.11, WidgetSelect), so any file outside the input/ root gets a
 // 404 thumbnail. It also replaces the combo with a Vue component, so the canvas
-// click handler cannot be hooked. This extension renders its own picker that
-// serves thumbnails through /arksd/load/view, which carries the folder, and
-// adds a folder picker button next to `location`.
+// click handler cannot be hooked. This extension renders its own picker: a
+// button that opens a list with a thumbnail per row, served through
+// /arksd/load/view, plus a folder picker button above `location`.
 
 import { app } from "../../../scripts/app.js";
 import { el, fetchJson, widgetValue } from "./arksd_common.js";
@@ -27,13 +27,47 @@ function buildPicker(node, config, combo) {
 		style: { display: "flex", flexDirection: "column", gap: "4px", padding: "4px", width: "100%" },
 	});
 
-	const select = el("select", { style: { width: "100%", padding: "2px" } });
+	const button = el("button", {
+		style: {
+			width: "100%",
+			padding: "4px 6px",
+			textAlign: "left",
+			overflow: "hidden",
+			textOverflow: "ellipsis",
+			whiteSpace: "nowrap",
+		},
+	});
 	const preview = el("div", { style: { display: "flex", justifyContent: "center", minHeight: "8px" } });
 	const status = el("div", { style: { fontSize: "11px", color: "#aaa", minHeight: "14px" } });
 
-	container.append(select, preview, status);
+	container.append(button, preview, status);
+
+	// The popup list, appended to the body so it can overflow the node.
+	const menu = el("div", {
+		style: {
+			position: "fixed",
+			zIndex: "10000",
+			display: "none",
+			flexDirection: "column",
+			maxHeight: "60vh",
+			overflowY: "auto",
+			background: "#1e1e1e",
+			border: "1px solid #444",
+			borderRadius: "4px",
+			minWidth: "280px",
+		},
+	});
+	document.body.append(menu);
 
 	let items = [];
+
+	function closeMenu() {
+		menu.style.display = "none";
+	}
+
+	function renderButton() {
+		button.textContent = combo.value || "— pick a file —";
+	}
 
 	function renderPreview() {
 		const location = widgetValue(node, "location", "");
@@ -50,27 +84,67 @@ function buildPicker(node, config, combo) {
 		}
 	}
 
-	function renderOptions() {
+	function selectItem(item) {
+		combo.value = item;
+		combo.callback?.(item);
+		renderButton();
+		renderPreview();
+		closeMenu();
+		app.graph?.setDirtyCanvas(true, true);
+	}
+
+	function renderMenu() {
 		const location = widgetValue(node, "location", "");
-		select.replaceChildren();
+		menu.replaceChildren();
 		if (!items.length) {
-			select.append(el("option", { value: "" }, "— no files —"));
-			renderPreview();
+			menu.append(el("div", { style: { padding: "6px", fontSize: "12px", color: "#a66" } }, "No files. Check location."));
 			return;
 		}
 		for (const item of items) {
-			select.append(el("option", { value: item }, item));
+			const row = el("div", {
+				style: {
+					display: "flex",
+					alignItems: "center",
+					gap: "8px",
+					padding: "4px 6px",
+					cursor: "pointer",
+					background: item === combo.value ? "#2a3f5f" : "transparent",
+				},
+				onmouseenter: (e) => (e.currentTarget.style.background = "#2a3f5f"),
+				onmouseleave: (e) => (e.currentTarget.style.background = item === combo.value ? "#2a3f5f" : "transparent"),
+				onclick: () => selectItem(item),
+			});
+			if (config.kind === "audio") {
+				row.append(el("span", { style: { width: "48px", textAlign: "center", flex: "0 0 auto" } }, "♪"));
+			} else {
+				row.append(el("img", {
+					src: viewUrl(location, item),
+					loading: "lazy",
+					style: { width: "48px", height: "48px", objectFit: "contain", background: "#000", flex: "0 0 auto" },
+				}));
+			}
+			row.append(el("span", { style: { fontSize: "12px", wordBreak: "break-all" } }, item));
+			menu.append(row);
 		}
-		select.value = combo.value;
-		renderPreview();
 	}
 
-	select.addEventListener("change", () => {
-		combo.value = select.value;
-		combo.callback?.(select.value);
-		renderPreview();
-		app.graph?.setDirtyCanvas(true, true);
+	function openMenu() {
+		renderMenu();
+		const rect = button.getBoundingClientRect();
+		menu.style.left = `${rect.left}px`;
+		menu.style.top = `${rect.bottom + 2}px`;
+		menu.style.display = "flex";
+	}
+
+	button.addEventListener("click", () => {
+		if (menu.style.display === "none") openMenu();
+		else closeMenu();
 	});
+
+	const onPointerDown = (e) => {
+		if (menu.style.display !== "none" && !menu.contains(e.target) && e.target !== button) closeMenu();
+	};
+	document.addEventListener("pointerdown", onPointerDown);
 
 	let requestId = 0;
 
@@ -99,28 +173,10 @@ function buildPicker(node, config, combo) {
 		if (!items.includes(combo.value)) {
 			combo.value = items[0] ?? "";
 		}
-		renderOptions();
+		renderButton();
+		renderPreview();
 		app.graph?.setDirtyCanvas(true, true);
 	}
-
-	// Folder picker button.
-	const pickButton = el("button", {
-		style: { padding: "2px 6px" },
-		onclick: async () => {
-			try {
-				const payload = await fetchJson("/arksd/load/pick");
-				if (payload.path) {
-					const locationWidget = node.widgets?.find((w) => w.name === "location");
-					if (locationWidget) locationWidget.value = payload.path;
-					refresh();
-				}
-			} catch (error) {
-				status.textContent = `Pick failed: ${error.message}`;
-				status.style.color = "#a66";
-			}
-		},
-	}, "pick folder");
-	container.append(pickButton);
 
 	// Re-fetch when a listing widget changes.
 	for (const name of ["location", "recursive", "max_depth"]) {
@@ -136,7 +192,33 @@ function buildPicker(node, config, combo) {
 
 	refresh();
 	requestAnimationFrame(() => refresh());
-	return container;
+
+	return {
+		container,
+		refresh,
+		destroy() {
+			document.removeEventListener("pointerdown", onPointerDown);
+			menu.remove();
+		},
+	};
+}
+
+function buildFolderButton(node, refresh) {
+	return el("button", {
+		style: { width: "100%", padding: "4px 6px" },
+		onclick: async () => {
+			try {
+				const payload = await fetchJson("/arksd/load/pick");
+				if (payload.path) {
+					const locationWidget = node.widgets?.find((w) => w.name === "location");
+					if (locationWidget) locationWidget.value = payload.path;
+					refresh();
+				}
+			} catch (error) {
+				console.warn(`[ArkSD] folder pick failed: ${error.message}`);
+			}
+		},
+	}, "pick folder");
 }
 
 function attach(node, config) {
@@ -144,7 +226,31 @@ function attach(node, config) {
 	if (!combo) return;
 	// The picker owns the selection; hide the plain combo so only one control shows.
 	combo.hidden = true;
-	node.addDOMWidget("arksd_load_picker", "div", buildPicker(node, config, combo), { serialize: false });
+
+	const picker = buildPicker(node, config, combo);
+	const folderButton = buildFolderButton(node, () => picker.refresh());
+
+	// Put the folder button above `location`, and the picker below it.
+	const locationWidget = node.widgets?.find((w) => w.name === "location");
+	const folderWidget = node.addDOMWidget("arksd_load_folder", "div", folderButton, { serialize: false });
+	const pickerWidget = node.addDOMWidget("arksd_load_picker", "div", picker.container, { serialize: false });
+
+	if (locationWidget) {
+		const widgets = node.widgets;
+		const folderIndex = widgets.indexOf(folderWidget);
+		const locationIndex = widgets.indexOf(locationWidget);
+		if (folderIndex !== -1 && locationIndex !== -1 && folderIndex > locationIndex) {
+			widgets.splice(folderIndex, 1);
+			widgets.splice(locationIndex, 0, folderWidget);
+		}
+	}
+
+	const originalOnRemoved = node.onRemoved;
+	node.onRemoved = function () {
+		const result = originalOnRemoved?.apply(this, arguments);
+		picker.destroy();
+		return result;
+	};
 }
 
 app.registerExtension({
