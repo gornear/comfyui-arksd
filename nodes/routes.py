@@ -11,14 +11,24 @@ Security notes:
 """
 
 import logging
+import os
 import time
 
+import folder_paths
 from aiohttp import web
 
 from . import asset_client, client, config
 from .constants import ASSET_CACHE_TTL
+from .nodes_load import list_files, resolve_location
 
 LOGGER = logging.getLogger("arksd")
+
+# Content types the Load nodes list, keyed by the node's kind.
+KIND_CONTENT_TYPES = {
+    "image": ["image"],
+    "audio": ["audio", "video"],
+    "video": ["video"],
+}
 
 
 class TTLCache:
@@ -178,6 +188,49 @@ async def handle_tasks(request: web.Request) -> web.Response:
     )
 
 
+async def handle_load_list(request: web.Request) -> web.Response:
+    """List files under a folder for the ArkSD Load nodes."""
+    kind = request.query.get("kind", "image")
+    content_types = KIND_CONTENT_TYPES.get(kind)
+    if content_types is None:
+        return _error(f"Unknown kind: {kind!r}")
+    location = request.query.get("location", "")
+    recursive = request.query.get("recursive", "1") == "1"
+    max_depth = _int_param(request.query, "max_depth", 3)
+    try:
+        items = list_files(location, recursive, max_depth, content_types)
+    except ValueError as exc:
+        return _error(str(exc))
+    return web.json_response({"items": items})
+
+
+async def handle_load_view(request: web.Request) -> web.Response:
+    """Serve one file from a folder the Load nodes listed."""
+    location = request.query.get("location", "")
+    path = request.query.get("path", "")
+    try:
+        base = resolve_location(location)
+    except ValueError as exc:
+        return _error(str(exc), 403)
+    target = os.path.abspath(os.path.join(base, path))
+    if not folder_paths.is_within_directory(base, target):
+        return _error("Invalid path", 403)
+    if not os.path.isfile(target):
+        return _error("File not found", 404)
+    return web.FileResponse(target)
+
+
+async def handle_load_pick(request: web.Request) -> web.Response:
+    """Open a native folder picker on the server host."""
+    from .folder_picker import pick_folder
+
+    try:
+        path = pick_folder()
+    except Exception as exc:
+        return _error(str(exc))
+    return web.json_response({"path": path})
+
+
 async def handle_cancel(request: web.Request) -> web.Response:
     task_id = request.match_info.get("task_id", "")
     api_key_name = request.query.get("api_key_name", "")
@@ -199,5 +252,8 @@ def register_routes() -> None:
     routes.get("/arksd/assets")(handle_assets)
     routes.get("/arksd/asset_groups")(handle_asset_groups)
     routes.get("/arksd/tasks")(handle_tasks)
+    routes.get("/arksd/load/list")(handle_load_list)
+    routes.get("/arksd/load/view")(handle_load_view)
+    routes.get("/arksd/load/pick")(handle_load_pick)
     routes.post("/arksd/tasks/{task_id}/cancel")(handle_cancel)
     LOGGER.info("[ArkSD] registered HTTP routes")
