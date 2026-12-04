@@ -22,6 +22,33 @@ function viewUrl(location, path) {
 	return `/arksd/load/view?${query}`;
 }
 
+// Full-screen viewer for a preview, opened on double click.
+function openLightbox(url) {
+	const overlay = el("div", {
+		style: {
+			position: "fixed",
+			inset: "0",
+			zIndex: "10001",
+			display: "flex",
+			alignItems: "center",
+			justifyContent: "center",
+			background: "rgba(0,0,0,0.85)",
+			cursor: "zoom-out",
+		},
+	});
+	overlay.append(el("img", { src: url, style: { maxWidth: "95vw", maxHeight: "95vh", objectFit: "contain" } }));
+	const close = () => {
+		overlay.remove();
+		document.removeEventListener("keydown", onKey);
+	};
+	const onKey = (e) => {
+		if (e.key === "Escape") close();
+	};
+	overlay.addEventListener("click", close);
+	document.addEventListener("keydown", onKey);
+	document.body.append(overlay);
+}
+
 // Extensions the audio node lists that are really video containers.
 const VIDEO_EXTENSIONS = new Set(["mp4", "mkv", "mov", "webm", "avi", "m4v"]);
 
@@ -95,8 +122,9 @@ function buildPicker(node, config, combo) {
 		}
 
 		if (config.kind === "image") {
-			const img = el("img", { src: url, style: { maxWidth: "100%", maxHeight: "256px", objectFit: "contain" } });
+			const img = el("img", { src: url, style: { maxWidth: "100%", maxHeight: "256px", objectFit: "contain", cursor: "zoom-in" } });
 			img.addEventListener("load", () => setCaption(img.naturalWidth, img.naturalHeight, size));
+			img.addEventListener("dblclick", () => openLightbox(url));
 			wrap.append(img);
 		} else if (config.kind === "audio") {
 			wrap.append(el("audio", { src: url, controls: "", style: { width: "100%" } }));
