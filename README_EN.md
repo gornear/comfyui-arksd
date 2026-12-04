@@ -281,14 +281,19 @@ The official Load Image / Load Audio / Load Video nodes only see the root of
 The dropdown shows a thumbnail per row (image/video) or a note icon (audio);
 selecting a file shows a preview on the node.
 
-**Allowed roots**: only `input/` is allowed by default. To read other folders,
-set the `ARKSD_LOAD_ROOTS` environment variable, with paths separated by the
-platform separator:
+> **Performance note**: the list loads a thumbnail for every row. A folder with
+> many files (especially with recursion on) makes the list slow to open, and it
+> can stutter. Keep `max_depth` small, or split material into smaller
+> subfolders.
+
+**Allowed roots**: `input/` is always allowed. To read other folders, set the
+`ARKSD_LOAD_ROOTS` environment variable, with paths separated by the platform
+separator:
 
 - Linux / macOS (`:`): `export ARKSD_LOAD_ROOTS=/mnt/nas/refs:/data/assets`
 - Windows (`;`): `set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`
 
-When unset, only `input/` is allowed.
+`ARKSD_LOAD_ROOTS` adds folders on top of `input/`; it does not replace it.
 
 > **Security note**: `location` can point at any folder inside the allowed
 > roots, and those files are readable by **anyone who can reach the ComfyUI
