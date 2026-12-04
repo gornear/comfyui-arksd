@@ -132,3 +132,15 @@ def test_load_audio_schema_lists_subfolder_files(input_dir):
 
 def test_load_audio_validate_rejects_missing_file(input_dir):
     assert nodes_load.ArkSDLoadAudio.validate_inputs("nope.mp3", "refs", True, 3) is not True
+
+
+def test_load_video_schema_lists_subfolder_files(input_dir):
+    _touch(input_dir / "refs" / "a.mp4")
+    schema = nodes_load.ArkSDLoadVideo.define_schema()
+    file_input = next(i for i in schema.inputs if i.id == "file")
+    assert "refs/a.mp4" in file_input.options
+    assert file_input.upload.value == "video_upload"
+
+
+def test_load_video_validate_rejects_missing_file(input_dir):
+    assert nodes_load.ArkSDLoadVideo.validate_inputs("nope.mp4", "refs", True, 3) is not True

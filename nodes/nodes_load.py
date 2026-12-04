@@ -16,6 +16,7 @@ from comfy_api.latest import io, InputImpl
 
 import comfy.model_management
 import node_helpers
+from comfy_api.latest._input_impl import VideoFromFile
 from comfy_extras.nodes_audio import load as load_audio_file
 
 
@@ -210,3 +211,46 @@ class ArkSDLoadAudio(io.ComfyNode):
         with open(audio_path, "rb") as f:
             m.update(f.read())
         return m.digest().hex()
+
+
+class ArkSDLoadVideo(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ArkSD_LoadVideo",
+            display_name="ArkSD Load Video",
+            category="api node/ArkSD",
+            description=(
+                "Load a video file from any folder the server can read. The "
+                "dropdown lists files under location, optionally recursing into subfolders."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "file",
+                    options=list_files("", True, 3, ["video"]),
+                    upload=io.UploadType.video,
+                    tooltip="Video file to load.",
+                ),
+                io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
+                io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
+                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+            ],
+            outputs=[
+                io.Video.Output("file"),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, file, location, recursive, max_depth) -> io.NodeOutput:
+        source = VideoFromFile(os.path.join(resolve_location(location), file))
+        return io.NodeOutput(source)
+
+    @classmethod
+    def validate_inputs(cls, file, location, recursive, max_depth):
+        if not os.path.isfile(os.path.join(resolve_location(location), file)):
+            return "Invalid video file: {}".format(file)
+        return True
+
+    @classmethod
+    def fingerprint_inputs(cls, file, location, recursive, max_depth):
+        return os.path.getmtime(os.path.join(resolve_location(location), file))
