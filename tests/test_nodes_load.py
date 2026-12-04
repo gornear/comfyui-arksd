@@ -144,3 +144,21 @@ def test_load_video_schema_lists_subfolder_files(input_dir):
 
 def test_load_video_validate_rejects_missing_file(input_dir):
     assert nodes_load.ArkSDLoadVideo.validate_inputs("nope.mp4", "refs", True, 3) is not True
+
+
+def test_nodes_are_registered():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "arksd_package", root / "__init__.py", submodule_search_locations=[str(root)]
+    )
+    package = importlib.util.module_from_spec(spec)
+    sys.modules["arksd_package"] = package
+    spec.loader.exec_module(package)
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_LoadImage"].__name__ == nodes_load.ArkSDLoadImage.__name__
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_LoadAudio"].__name__ == nodes_load.ArkSDLoadAudio.__name__
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_LoadVideo"].__name__ == nodes_load.ArkSDLoadVideo.__name__
+    assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_LoadImage"] == "ArkSD Load Image"
