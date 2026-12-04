@@ -49,7 +49,7 @@ function buildPicker(node, config, combo) {
 			zIndex: "10000",
 			display: "none",
 			flexDirection: "column",
-			maxHeight: "960px",
+			maxHeight: "624px",
 			overflowY: "auto",
 			background: "#1e1e1e",
 			border: "1px solid #444",
