@@ -123,14 +123,20 @@ function buildPicker(node, config, combo) {
 
 		if (config.kind === "image") {
 			const img = el("img", { src: url, style: { width: "100%", height: "auto", objectFit: "contain", cursor: "zoom-in" } });
-			img.addEventListener("load", () => setCaption(img.naturalWidth, img.naturalHeight, size));
+			img.addEventListener("load", () => {
+				setCaption(img.naturalWidth, img.naturalHeight, size);
+				node.setSize?.([node.size[0], node.computeSize()[1]]);
+			});
 			img.addEventListener("dblclick", () => openLightbox(url));
 			wrap.append(img);
 		} else if (config.kind === "audio") {
 			wrap.append(el("audio", { src: url, controls: "", style: { width: "100%" } }));
 		} else {
 			const video = el("video", { src: url, controls: "", muted: "", style: { width: "100%", height: "auto" } });
-			video.addEventListener("loadedmetadata", () => setCaption(video.videoWidth, video.videoHeight, size));
+			video.addEventListener("loadedmetadata", () => {
+				setCaption(video.videoWidth, video.videoHeight, size);
+				node.setSize?.([node.size[0], node.computeSize()[1]]);
+			});
 			wrap.append(video);
 		}
 		wrap.append(caption);
@@ -272,6 +278,15 @@ function buildPicker(node, config, combo) {
 	return {
 		container,
 		refresh,
+		// Height of the media area for the current selection, or 0 when none.
+		mediaHeight(width) {
+			const media = preview.querySelector("img, video");
+			if (!media) return 0;
+			const w = media.naturalWidth || media.videoWidth;
+			const h = media.naturalHeight || media.videoHeight;
+			if (!w || !h) return 0;
+			return Math.round((width * h) / w);
+		},
 		destroy() {
 			document.removeEventListener("pointerdown", onPointerDown, true);
 			menu.remove();
@@ -310,6 +325,11 @@ function attach(node, config) {
 	const locationWidget = node.widgets?.find((w) => w.name === "location");
 	const folderWidget = node.addDOMWidget("arksd_load_folder", "div", folderButton, { serialize: false });
 	const pickerWidget = node.addDOMWidget("arksd_load_picker", "div", picker.container, { serialize: false });
+	// Let the node resize freely; the media area follows the node width.
+	pickerWidget.computeLayoutSize = () => ({
+		minWidth: 1,
+		minHeight: picker.mediaHeight(node.size?.[0] || 300) + 60,
+	});
 
 	if (locationWidget) {
 		const widgets = node.widgets;
