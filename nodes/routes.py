@@ -11,6 +11,7 @@ Security notes:
 """
 
 import logging
+import mimetypes
 import os
 import time
 
@@ -217,7 +218,21 @@ async def handle_load_view(request: web.Request) -> web.Response:
         return _error("Invalid path", 403)
     if not os.path.isfile(target):
         return _error("File not found", 404)
-    return web.FileResponse(target)
+
+    # A file in an allowed root is user-controlled content. Force a dangerous
+    # type (html, svg, xml) to download unless the browser is loading it as an
+    # image, the same guard the core /view endpoint uses.
+    content_type, _ = mimetypes.guess_type(target)
+    headers = {"X-Content-Type-Options": "nosniff"}
+    if folder_paths.is_dangerous_content_type(content_type):
+        headers["Vary"] = "Sec-Fetch-Dest"
+        headers["Cache-Control"] = "no-store"
+        if not folder_paths.renders_safely_as_image(content_type, request.headers.get("Sec-Fetch-Dest")):
+            content_type = "application/octet-stream"
+            headers["Content-Disposition"] = "attachment"
+    if content_type:
+        headers["Content-Type"] = content_type
+    return web.FileResponse(target, headers=headers)
 
 
 async def handle_load_pick(request: web.Request) -> web.Response:

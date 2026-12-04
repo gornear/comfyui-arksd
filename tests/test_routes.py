@@ -84,3 +84,22 @@ def test_load_view_rejects_escape(tmp_path, monkeypatch):
 
     response = asyncio.run(routes.handle_load_view(FakeRequest()))
     assert response.status == 403
+
+
+def test_load_view_forces_svg_to_download(tmp_path, monkeypatch):
+    import asyncio
+    from nodes import nodes_load, routes
+
+    monkeypatch.setattr(nodes_load.folder_paths, "get_input_directory", lambda: str(tmp_path))
+    monkeypatch.delenv("ARKSD_LOAD_ROOTS", raising=False)
+    (tmp_path / "refs").mkdir()
+    (tmp_path / "refs" / "x.svg").write_bytes(b"<svg/>")
+
+    class FakeRequest:
+        query = {"location": "refs", "path": "x.svg"}
+        headers = {}
+
+    response = asyncio.run(routes.handle_load_view(FakeRequest()))
+    assert response.status == 200
+    assert response.headers["Content-Type"] == "application/octet-stream"
+    assert response.headers["Content-Disposition"] == "attachment"

@@ -85,7 +85,6 @@ class ArkSDLoadImage(io.ComfyNode):
                 io.Combo.Input(
                     "image",
                     options=list_files("", True, 3, ["image"]),
-                    upload=io.UploadType.image,
                     tooltip="Image file to load.",
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
@@ -181,7 +180,6 @@ class ArkSDLoadAudio(io.ComfyNode):
                 io.Combo.Input(
                     "audio",
                     options=list_files("", True, 3, ["audio", "video"]),
-                    upload=io.UploadType.audio,
                     tooltip="Audio file to load.",
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
@@ -228,7 +226,6 @@ class ArkSDLoadVideo(io.ComfyNode):
                 io.Combo.Input(
                     "file",
                     options=list_files("", True, 3, ["video"]),
-                    upload=io.UploadType.video,
                     tooltip="Video file to load.",
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),

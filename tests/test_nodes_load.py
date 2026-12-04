@@ -102,7 +102,7 @@ def test_load_image_schema_lists_subfolder_files(input_dir):
     schema = nodes_load.ArkSDLoadImage.define_schema()
     image_input = next(i for i in schema.inputs if i.id == "image")
     assert "refs/a.png" in image_input.options
-    assert image_input.upload.value == "image_upload"
+    assert image_input.upload is None
 
 
 def test_load_image_returns_image_and_mask(input_dir):
@@ -127,7 +127,7 @@ def test_load_audio_schema_lists_subfolder_files(input_dir):
     schema = nodes_load.ArkSDLoadAudio.define_schema()
     audio_input = next(i for i in schema.inputs if i.id == "audio")
     assert "refs/a.mp3" in audio_input.options
-    assert audio_input.upload.value == "audio_upload"
+    assert audio_input.upload is None
 
 
 def test_load_audio_validate_rejects_missing_file(input_dir):
@@ -139,7 +139,7 @@ def test_load_video_schema_lists_subfolder_files(input_dir):
     schema = nodes_load.ArkSDLoadVideo.define_schema()
     file_input = next(i for i in schema.inputs if i.id == "file")
     assert "refs/a.mp4" in file_input.options
-    assert file_input.upload.value == "video_upload"
+    assert file_input.upload is None
 
 
 def test_load_video_validate_rejects_missing_file(input_dir):
