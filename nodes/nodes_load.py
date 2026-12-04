@@ -21,11 +21,12 @@ from comfy_extras.nodes_audio import load as load_audio_file
 
 
 def allowed_roots() -> list[str]:
-    """Absolute roots a location may point at."""
+    """Absolute roots a location may point at. input/ is always allowed."""
+    roots = [folder_paths.get_input_directory()]
     configured = os.environ.get("ARKSD_LOAD_ROOTS")
     if configured:
-        return [os.path.abspath(part) for part in configured.split(os.pathsep) if part]
-    return [folder_paths.get_input_directory()]
+        roots.extend(os.path.abspath(part) for part in configured.split(os.pathsep) if part)
+    return roots
 
 
 def resolve_location(location: str) -> str:

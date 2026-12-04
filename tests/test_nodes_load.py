@@ -162,3 +162,10 @@ def test_nodes_are_registered():
     assert package.NODE_CLASS_MAPPINGS["ArkSD_LoadAudio"].__name__ == nodes_load.ArkSDLoadAudio.__name__
     assert package.NODE_CLASS_MAPPINGS["ArkSD_LoadVideo"].__name__ == nodes_load.ArkSDLoadVideo.__name__
     assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_LoadImage"] == "ArkSD Load Image"
+
+
+def test_input_root_stays_allowed_when_roots_configured(input_dir, tmp_path_factory, monkeypatch):
+    extra = tmp_path_factory.mktemp("extra")
+    monkeypatch.setenv("ARKSD_LOAD_ROOTS", str(extra))
+    _touch(input_dir / "a.png")
+    assert nodes_load.list_files("", True, 3, ["image"]) == ["a.png"]
