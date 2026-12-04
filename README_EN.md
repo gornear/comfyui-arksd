@@ -267,7 +267,7 @@ The official Load Image / Load Audio / Load Video nodes only see the root of
 |---|---|
 | `location` | Folder path. Empty means `input/`; an absolute path is allowed, or click the **pick folder** button for a native picker |
 | `recursive` | Scan subfolders, on by default |
-| `max_depth` | How many levels to recurse, default 3 (`location/a/b/c/file` is reached, one level deeper is not) |
+| `max_depth` | How many levels to recurse, default 1 (`location/a/file` is reached, one level deeper is not) |
 
 The dropdown shows a thumbnail per row (image/video) or a note icon (audio);
 selecting a file shows a preview on the node.

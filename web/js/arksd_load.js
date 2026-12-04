@@ -49,7 +49,7 @@ function buildPicker(node, config, combo) {
 			zIndex: "10000",
 			display: "none",
 			flexDirection: "column",
-			maxHeight: "360px",
+			maxHeight: "960px",
 			overflowY: "auto",
 			background: "#1e1e1e",
 			border: "1px solid #444",
@@ -166,7 +166,7 @@ function buildPicker(node, config, combo) {
 		const id = ++requestId;
 		const location = widgetValue(node, "location", "");
 		const recursive = widgetValue(node, "recursive", true);
-		const maxDepth = widgetValue(node, "max_depth", 3);
+		const maxDepth = widgetValue(node, "max_depth", 1);
 		let next = null;
 		try {
 			const payload = await fetchJson("/arksd/load/list", {

@@ -89,7 +89,7 @@ class ArkSDLoadImage(io.ComfyNode):
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
                 io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
-                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+                io.Int.Input("max_depth", default=1, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
             ],
             outputs=[
                 io.Image.Output("image"),
@@ -184,7 +184,7 @@ class ArkSDLoadAudio(io.ComfyNode):
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
                 io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
-                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+                io.Int.Input("max_depth", default=1, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
             ],
             outputs=[
                 io.Audio.Output("audio"),
@@ -230,7 +230,7 @@ class ArkSDLoadVideo(io.ComfyNode):
                 ),
                 io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
                 io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
-                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+                io.Int.Input("max_depth", default=1, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
             ],
             outputs=[
                 io.Video.Output("file"),
