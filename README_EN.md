@@ -10,6 +10,14 @@ supports Ark **assets** (`asset://<id>`) as reference images, videos, and
 audio; audio uses the synchronous API and covers **text-to-audio, multimodal
 reference-to-audio, audio separation, and video dubbing**.
 
+> **Why the ArkSD Load nodes exist**: the official Load Image / Audio / Video
+> nodes only see the root of `input/`, which gets hard to organize once there
+> is more than a handful of files. **ArkSD Load Image / Audio / Video** read
+> from any folder, recurse into subfolders, and show a thumbnail per row, so
+> reference material can be kept in per-project folders. Only `input/` is
+> allowed by default; reading other folders requires an explicit
+> `ARKSD_LOAD_ROOTS` allowlist, described under "Loading from any folder".
+
 > **Why ArkSD Save Video exists**: videos generated with ComfyUI on Linux carry an aac soundtrack.
 > **DaVinci Resolve Studio rejects that aac**, so the clip imports silently. The same video with
 > mp3 or flac audio in an mp4 or mkv container imports fine. The official Save Video node hardcodes
@@ -27,6 +35,7 @@ reference-to-audio, audio separation, and video dubbing**.
 - A task list node that browses, auto-refreshes, and cancels queued tasks
   without going through the ComfyUI queue
 - An asset picker with thumbnails, so you can see what you are selecting
+- **ArkSD Load Image / Audio / Video**: load material from any folder, with subfolder recursion and a thumbnail per row, so references can be kept in per-project folders
 
 ## Installation
 
