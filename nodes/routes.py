@@ -257,9 +257,14 @@ async def handle_load_pick(request: web.Request) -> web.Response:
 
     from .folder_picker import pick_folder
 
+    location = request.query.get("location", "")
+    try:
+        initial = resolve_location(location)
+    except ValueError:
+        initial = ""
     try:
         # The picker blocks until the user closes it, so keep it off the event loop.
-        path = await asyncio.to_thread(pick_folder)
+        path = await asyncio.to_thread(pick_folder, initial)
     except Exception as exc:
         return _error(str(exc))
     return web.json_response({"path": path})

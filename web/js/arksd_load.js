@@ -299,7 +299,7 @@ function buildFolderButton(node, refresh) {
 		style: { width: "100%", padding: "4px 6px" },
 		onclick: async () => {
 			try {
-				const payload = await fetchJson("/arksd/load/pick");
+				const payload = await fetchJson("/arksd/load/pick", { location: widgetValue(node, "location", "") });
 				if (payload.path) {
 					const locationWidget = node.widgets?.find((w) => w.name === "location");
 					if (locationWidget) locationWidget.value = payload.path;
