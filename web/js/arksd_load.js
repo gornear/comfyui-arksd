@@ -156,7 +156,9 @@ function buildPicker(node, config, combo) {
 	const onPointerDown = (e) => {
 		if (menu.style.display !== "none" && !menu.contains(e.target) && e.target !== button) closeMenu();
 	};
-	document.addEventListener("pointerdown", onPointerDown);
+	// Capture phase: the canvas stops propagation on its own pointerdown, so a
+	// bubble-phase listener on document never sees clicks outside the node.
+	document.addEventListener("pointerdown", onPointerDown, true);
 
 	let requestId = 0;
 
@@ -209,7 +211,7 @@ function buildPicker(node, config, combo) {
 		container,
 		refresh,
 		destroy() {
-			document.removeEventListener("pointerdown", onPointerDown);
+			document.removeEventListener("pointerdown", onPointerDown, true);
 			menu.remove();
 		},
 	};
