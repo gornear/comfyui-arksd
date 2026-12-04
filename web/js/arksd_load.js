@@ -49,12 +49,12 @@ function buildPicker(node, config, combo) {
 			zIndex: "10000",
 			display: "none",
 			flexDirection: "column",
-			maxHeight: "60vh",
+			maxHeight: "360px",
 			overflowY: "auto",
 			background: "#1e1e1e",
 			border: "1px solid #444",
 			borderRadius: "4px",
-			minWidth: "280px",
+			minWidth: "320px",
 		},
 	});
 	document.body.append(menu);
@@ -115,12 +115,19 @@ function buildPicker(node, config, combo) {
 				onclick: () => selectItem(item),
 			});
 			if (config.kind === "audio") {
-				row.append(el("span", { style: { width: "48px", textAlign: "center", flex: "0 0 auto" } }, "♪"));
+				row.append(el("span", { style: { width: "96px", textAlign: "center", flex: "0 0 auto", fontSize: "24px" } }, "♪"));
+			} else if (config.kind === "video") {
+				row.append(el("video", {
+					src: viewUrl(location, item),
+					preload: "metadata",
+					muted: "",
+					style: { width: "96px", height: "96px", objectFit: "contain", background: "#000", flex: "0 0 auto" },
+				}));
 			} else {
 				row.append(el("img", {
 					src: viewUrl(location, item),
 					loading: "lazy",
-					style: { width: "48px", height: "48px", objectFit: "contain", background: "#000", flex: "0 0 auto" },
+					style: { width: "96px", height: "96px", objectFit: "contain", background: "#000", flex: "0 0 auto" },
 				}));
 			}
 			row.append(el("span", { style: { fontSize: "12px", wordBreak: "break-all" } }, item));
@@ -134,6 +141,11 @@ function buildPicker(node, config, combo) {
 		menu.style.left = `${rect.left}px`;
 		menu.style.top = `${rect.bottom + 2}px`;
 		menu.style.display = "flex";
+		// Keep the menu on screen: flip above the button when it would overflow.
+		const menuRect = menu.getBoundingClientRect();
+		if (menuRect.bottom > window.innerHeight) {
+			menu.style.top = `${Math.max(0, rect.top - menuRect.height - 2)}px`;
+		}
 	}
 
 	button.addEventListener("click", () => {
