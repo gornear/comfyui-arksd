@@ -122,14 +122,14 @@ function buildPicker(node, config, combo) {
 		}
 
 		if (config.kind === "image") {
-			const img = el("img", { src: url, style: { maxWidth: "100%", maxHeight: "256px", objectFit: "contain", cursor: "zoom-in" } });
+			const img = el("img", { src: url, style: { width: "100%", height: "auto", objectFit: "contain", cursor: "zoom-in" } });
 			img.addEventListener("load", () => setCaption(img.naturalWidth, img.naturalHeight, size));
 			img.addEventListener("dblclick", () => openLightbox(url));
 			wrap.append(img);
 		} else if (config.kind === "audio") {
 			wrap.append(el("audio", { src: url, controls: "", style: { width: "100%" } }));
 		} else {
-			const video = el("video", { src: url, controls: "", muted: "", style: { maxWidth: "100%", maxHeight: "256px" } });
+			const video = el("video", { src: url, controls: "", muted: "", style: { width: "100%", height: "auto" } });
 			video.addEventListener("loadedmetadata", () => setCaption(video.videoWidth, video.videoHeight, size));
 			wrap.append(video);
 		}
