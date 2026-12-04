@@ -22,6 +22,14 @@ function viewUrl(location, path) {
 	return `/arksd/load/view?${query}`;
 }
 
+// Extensions the audio node lists that are really video containers.
+const VIDEO_EXTENSIONS = new Set(["mp4", "mkv", "mov", "webm", "avi", "m4v"]);
+
+function isVideoFile(name) {
+	const dot = name.lastIndexOf(".");
+	return dot !== -1 && VIDEO_EXTENSIONS.has(name.slice(dot + 1).toLowerCase());
+}
+
 function buildPicker(node, config, combo) {
 	const container = el("div", {
 		style: { display: "flex", flexDirection: "column", gap: "4px", padding: "4px", width: "100%" },
@@ -114,9 +122,9 @@ function buildPicker(node, config, combo) {
 				onmouseleave: (e) => (e.currentTarget.style.background = item === combo.value ? "#2a3f5f" : "transparent"),
 				onclick: () => selectItem(item),
 			});
-			if (config.kind === "audio") {
+			if (config.kind === "audio" && !isVideoFile(item)) {
 				row.append(el("span", { style: { width: "96px", textAlign: "center", flex: "0 0 auto", fontSize: "24px" } }, "♪"));
-			} else if (config.kind === "video") {
+			} else if (config.kind === "video" || isVideoFile(item)) {
 				row.append(el("video", {
 					src: viewUrl(location, item),
 					preload: "metadata",
