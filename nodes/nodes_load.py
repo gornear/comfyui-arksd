@@ -5,9 +5,17 @@ chosen folder, gated by the ``ARKSD_LOAD_ROOTS`` allowlist, and return paths
 relative to that folder.
 """
 
+import hashlib
 import os
 
 import folder_paths
+import numpy as np
+import torch
+from PIL import Image, ImageOps, ImageSequence
+from comfy_api.latest import io, InputImpl
+
+import comfy.model_management
+import node_helpers
 
 
 def allowed_roots() -> list[str]:
@@ -58,3 +66,99 @@ def list_files(location: str, recursive: bool, max_depth: int, content_types: li
     names = [os.path.relpath(path, base).replace(os.sep, "/") for path in candidates]
     kept = set(folder_paths.filter_files_content_types(names, content_types))
     return sorted(name for name in names if name in kept)
+
+
+class ArkSDLoadImage(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ArkSD_LoadImage",
+            display_name="ArkSD Load Image",
+            category="api node/ArkSD",
+            description=(
+                "Load an image from any folder the server can read. The dropdown "
+                "lists files under location, optionally recursing into subfolders."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "image",
+                    options=list_files("", True, 3, ["image"]),
+                    upload=io.UploadType.image,
+                    tooltip="Image file to load.",
+                ),
+                io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
+                io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
+                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+            ],
+            outputs=[
+                io.Image.Output("image"),
+                io.Mask.Output("mask"),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, image, location, recursive, max_depth) -> io.NodeOutput:
+        image_path = os.path.join(resolve_location(location), image)
+
+        dtype = comfy.model_management.intermediate_dtype()
+        device = comfy.model_management.intermediate_device()
+
+        components = InputImpl.VideoFromFile(image_path).get_components()
+        if components.images.shape[0] > 0:
+            mask = (
+                (1.0 - components.alpha[..., -1]).to(device=device, dtype=dtype)
+                if components.alpha is not None
+                else torch.zeros((components.images.shape[0], 64, 64), dtype=dtype, device=device)
+            )
+            return io.NodeOutput(components.images.to(device=device, dtype=dtype), mask)
+
+        # Animated webp is not supported by pyav, so fall back to Pillow.
+        img = node_helpers.pillow(Image.open, image_path)
+
+        output_images = []
+        output_masks = []
+        w, h = None, None
+
+        for i in ImageSequence.Iterator(img):
+            i = node_helpers.pillow(ImageOps.exif_transpose, i)
+
+            frame = i.convert("RGB")
+
+            if len(output_images) == 0:
+                w = frame.size[0]
+                h = frame.size[1]
+
+            if frame.size[0] != w or frame.size[1] != h:
+                continue
+
+            array = np.array(frame).astype(np.float32) / 255.0
+            array = torch.from_numpy(array)[None,]
+            if 'A' in i.getbands():
+                mask = np.array(i.getchannel('A')).astype(np.float32) / 255.0
+                mask = 1. - torch.from_numpy(mask)
+            else:
+                mask = torch.zeros((64, 64), dtype=torch.float32, device="cpu")
+            output_images.append(array.to(dtype=dtype))
+            output_masks.append(mask.unsqueeze(0).to(dtype=dtype))
+
+        output_image = torch.cat(output_images, dim=0)
+        output_mask = torch.cat(output_masks, dim=0)
+
+        return io.NodeOutput(
+            output_image.to(device=device, dtype=dtype),
+            output_mask.to(device=device, dtype=dtype),
+        )
+
+    @classmethod
+    def validate_inputs(cls, image, location, recursive, max_depth):
+        if not os.path.isfile(os.path.join(resolve_location(location), image)):
+            return "Invalid image file: {}".format(image)
+        return True
+
+    @classmethod
+    def fingerprint_inputs(cls, image, location, recursive, max_depth):
+        image_path = os.path.join(resolve_location(location), image)
+        m = hashlib.sha256()
+        with open(image_path, "rb") as f:
+            m.update(f.read())
+        return m.digest().hex()

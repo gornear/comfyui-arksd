@@ -92,3 +92,31 @@ def test_unreadable_subfolder_is_skipped(input_dir):
         assert nodes_load.list_files("", True, 3, ["image"]) == ["good/a.png"]
     finally:
         os.chmod(input_dir / "bad", 0o755)
+
+
+import torch
+
+
+def test_load_image_schema_lists_subfolder_files(input_dir):
+    _touch(input_dir / "refs" / "a.png")
+    schema = nodes_load.ArkSDLoadImage.define_schema()
+    image_input = next(i for i in schema.inputs if i.id == "image")
+    assert "refs/a.png" in image_input.options
+    assert image_input.upload.value == "image_upload"
+
+
+def test_load_image_returns_image_and_mask(input_dir):
+    from PIL import Image
+
+    path = input_dir / "refs" / "a.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(path)
+    out = nodes_load.ArkSDLoadImage.execute("a.png", "refs", True, 3)
+    image, mask = out.result
+    assert image.shape == (1, 8, 8, 3)
+    assert image.dtype == torch.float32
+    assert mask.shape[0] == 1
+
+
+def test_load_image_validate_rejects_missing_file(input_dir):
+    assert nodes_load.ArkSDLoadImage.validate_inputs("nope.png", "refs", True, 3) is not True
