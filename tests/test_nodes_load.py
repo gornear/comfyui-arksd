@@ -120,3 +120,15 @@ def test_load_image_returns_image_and_mask(input_dir):
 
 def test_load_image_validate_rejects_missing_file(input_dir):
     assert nodes_load.ArkSDLoadImage.validate_inputs("nope.png", "refs", True, 3) is not True
+
+
+def test_load_audio_schema_lists_subfolder_files(input_dir):
+    _touch(input_dir / "refs" / "a.mp3")
+    schema = nodes_load.ArkSDLoadAudio.define_schema()
+    audio_input = next(i for i in schema.inputs if i.id == "audio")
+    assert "refs/a.mp3" in audio_input.options
+    assert audio_input.upload.value == "audio_upload"
+
+
+def test_load_audio_validate_rejects_missing_file(input_dir):
+    assert nodes_load.ArkSDLoadAudio.validate_inputs("nope.mp3", "refs", True, 3) is not True

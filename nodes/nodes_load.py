@@ -16,6 +16,7 @@ from comfy_api.latest import io, InputImpl
 
 import comfy.model_management
 import node_helpers
+from comfy_extras.nodes_audio import load as load_audio_file
 
 
 def allowed_roots() -> list[str]:
@@ -160,5 +161,52 @@ class ArkSDLoadImage(io.ComfyNode):
         image_path = os.path.join(resolve_location(location), image)
         m = hashlib.sha256()
         with open(image_path, "rb") as f:
+            m.update(f.read())
+        return m.digest().hex()
+
+
+class ArkSDLoadAudio(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="ArkSD_LoadAudio",
+            display_name="ArkSD Load Audio",
+            category="api node/ArkSD",
+            description=(
+                "Load an audio file from any folder the server can read. The "
+                "dropdown lists files under location, optionally recursing into subfolders."
+            ),
+            inputs=[
+                io.Combo.Input(
+                    "audio",
+                    options=list_files("", True, 3, ["audio", "video"]),
+                    upload=io.UploadType.audio,
+                    tooltip="Audio file to load.",
+                ),
+                io.String.Input("location", default="", tooltip="Folder to list. Empty means the input/ root. Any absolute path inside ARKSD_LOAD_ROOTS is allowed."),
+                io.Boolean.Input("recursive", default=True, tooltip="Scan subfolders of location."),
+                io.Int.Input("max_depth", default=3, min=0, max=32, tooltip="How many subfolder levels to scan when recursive is on."),
+            ],
+            outputs=[
+                io.Audio.Output("audio"),
+            ],
+        )
+
+    @classmethod
+    def execute(cls, audio, location, recursive, max_depth) -> io.NodeOutput:
+        waveform, sample_rate = load_audio_file(os.path.join(resolve_location(location), audio))
+        return io.NodeOutput({"waveform": waveform.unsqueeze(0), "sample_rate": sample_rate})
+
+    @classmethod
+    def validate_inputs(cls, audio, location, recursive, max_depth):
+        if not os.path.isfile(os.path.join(resolve_location(location), audio)):
+            return "Invalid audio file: {}".format(audio)
+        return True
+
+    @classmethod
+    def fingerprint_inputs(cls, audio, location, recursive, max_depth):
+        audio_path = os.path.join(resolve_location(location), audio)
+        m = hashlib.sha256()
+        with open(audio_path, "rb") as f:
             m.update(f.read())
         return m.digest().hex()
