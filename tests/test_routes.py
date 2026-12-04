@@ -103,3 +103,20 @@ def test_load_view_forces_svg_to_download(tmp_path, monkeypatch):
     assert response.status == 200
     assert response.headers["Content-Type"] == "application/octet-stream"
     assert response.headers["Content-Disposition"] == "attachment"
+
+
+def test_load_stat_returns_size(tmp_path, monkeypatch):
+    import asyncio
+    from nodes import nodes_load, routes
+
+    monkeypatch.setattr(nodes_load.folder_paths, "get_input_directory", lambda: str(tmp_path))
+    monkeypatch.delenv("ARKSD_LOAD_ROOTS", raising=False)
+    (tmp_path / "refs").mkdir()
+    (tmp_path / "refs" / "a.png").write_bytes(b"hello")
+
+    class FakeRequest:
+        query = {"location": "refs", "path": "a.png"}
+
+    response = asyncio.run(routes.handle_load_stat(FakeRequest()))
+    assert response.status == 200
+    assert b'"size": 5' in response.body

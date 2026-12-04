@@ -235,6 +235,22 @@ async def handle_load_view(request: web.Request) -> web.Response:
     return web.FileResponse(target, headers=headers)
 
 
+async def handle_load_stat(request: web.Request) -> web.Response:
+    """Return the byte size of one file the Load nodes listed."""
+    location = request.query.get("location", "")
+    path = request.query.get("path", "")
+    try:
+        base = resolve_location(location)
+    except ValueError as exc:
+        return _error(str(exc), 403)
+    target = os.path.abspath(os.path.join(base, path))
+    if not folder_paths.is_within_directory(base, target):
+        return _error("Invalid path", 403)
+    if not os.path.isfile(target):
+        return _error("File not found", 404)
+    return web.json_response({"size": os.path.getsize(target)})
+
+
 async def handle_load_pick(request: web.Request) -> web.Response:
     """Open a native folder picker on the server host."""
     import asyncio
@@ -272,6 +288,7 @@ def register_routes() -> None:
     routes.get("/arksd/tasks")(handle_tasks)
     routes.get("/arksd/load/list")(handle_load_list)
     routes.get("/arksd/load/view")(handle_load_view)
+    routes.get("/arksd/load/stat")(handle_load_stat)
     routes.get("/arksd/load/pick")(handle_load_pick)
     routes.post("/arksd/tasks/{task_id}/cancel")(handle_cancel)
     LOGGER.info("[ArkSD] registered HTTP routes")

@@ -83,13 +83,39 @@ function buildPicker(node, config, combo) {
 		preview.replaceChildren();
 		if (!value) return;
 		const url = viewUrl(location, value);
-		if (config.kind === "image") {
-			preview.append(el("img", { src: url, style: { maxWidth: "100%", maxHeight: "256px", objectFit: "contain" } }));
-		} else if (config.kind === "audio") {
-			preview.append(el("audio", { src: url, controls: "", style: { width: "100%" } }));
-		} else {
-			preview.append(el("video", { src: url, controls: "", muted: "", style: { maxWidth: "100%", maxHeight: "256px" } }));
+		const caption = el("div", { style: { fontSize: "11px", color: "#aaa", textAlign: "center", minHeight: "14px" } });
+		const wrap = el("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: "2px", width: "100%" } });
+		let size = null;
+
+		function setCaption(width, height, size) {
+			const parts = [];
+			if (width && height) parts.push(`${width}x${height}`);
+			if (size != null) parts.push(`(${(size / 1024 / 1024).toFixed(1)}Mb)`);
+			caption.textContent = parts.join("");
 		}
+
+		if (config.kind === "image") {
+			const img = el("img", { src: url, style: { maxWidth: "100%", maxHeight: "256px", objectFit: "contain" } });
+			img.addEventListener("load", () => setCaption(img.naturalWidth, img.naturalHeight, size));
+			wrap.append(img);
+		} else if (config.kind === "audio") {
+			wrap.append(el("audio", { src: url, controls: "", style: { width: "100%" } }));
+		} else {
+			const video = el("video", { src: url, controls: "", muted: "", style: { maxWidth: "100%", maxHeight: "256px" } });
+			video.addEventListener("loadedmetadata", () => setCaption(video.videoWidth, video.videoHeight, size));
+			wrap.append(video);
+		}
+		wrap.append(caption);
+		preview.append(wrap);
+
+		// Size comes from a separate request; fill it in when it arrives.
+		fetchJson("/arksd/load/stat", { location, path: value })
+			.then((payload) => {
+				size = payload.size;
+				const media = wrap.querySelector("img, video");
+				if (media) setCaption(media.naturalWidth || media.videoWidth, media.naturalHeight || media.videoHeight, size);
+			})
+			.catch(() => {});
 	}
 
 	function selectItem(item) {
