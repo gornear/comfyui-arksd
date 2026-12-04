@@ -237,10 +237,13 @@ async def handle_load_view(request: web.Request) -> web.Response:
 
 async def handle_load_pick(request: web.Request) -> web.Response:
     """Open a native folder picker on the server host."""
+    import asyncio
+
     from .folder_picker import pick_folder
 
     try:
-        path = pick_folder()
+        # The picker blocks until the user closes it, so keep it off the event loop.
+        path = await asyncio.to_thread(pick_folder)
     except Exception as exc:
         return _error(str(exc))
     return web.json_response({"path": path})
