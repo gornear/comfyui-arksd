@@ -35,7 +35,7 @@
 
 ## 预览
 
-![alt text](img/example.jpg)
+![预览图](img/example.jpg)
 
 ## 安装
 

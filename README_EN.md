@@ -37,6 +37,10 @@ reference-to-audio, audio separation, and video dubbing**.
   without going through the ComfyUI queue
 - An asset picker with thumbnails, so you can see what you are selecting
 
+## Preview
+
+![preview](img/example.jpg)
+
 ## Installation
 
 ```bash
