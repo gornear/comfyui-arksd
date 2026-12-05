@@ -25,6 +25,7 @@ reference-to-audio, audio separation, and video dubbing**.
 
 ## Features
 
+- **ArkSD Load Image / Audio / Video**: load material from any folder, with subfolder recursion and a thumbnail per row, so references can be kept in per-project folders
 - **ArkSD Save Video**: pick the audio codec when saving — **flac (default, 16-bit lossless)**, **mp3**, or **aac** — in an mp4 or mkv container. Built for Resolve users whose editor will not open an aac track.
 - Seedance **2.5**, **2.5 Flash**, **2.0**, **2.0 Fast**, and **2.0 Mini** as separate nodes
 - **Seed Audio 1.5** generation: **text-to-audio**, **multimodal reference-to-audio** (audio / image / video references), **audio separation** (up to 6 tracks), and **video dubbing** (30 languages, auto-translate or dub to a subtitle file)
@@ -35,7 +36,6 @@ reference-to-audio, audio separation, and video dubbing**.
 - A task list node that browses, auto-refreshes, and cancels queued tasks
   without going through the ComfyUI queue
 - An asset picker with thumbnails, so you can see what you are selecting
-- **ArkSD Load Image / Audio / Video**: load material from any folder, with subfolder recursion and a thumbnail per row, so references can be kept in per-project folders
 
 ## Installation
 
