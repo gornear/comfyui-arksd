@@ -268,7 +268,7 @@ ArkSD 节点可以从**任意文件夹**读取（默认 `input/`）：
 `ARKSD_LOAD_ROOTS`，多个路径用系统分隔符隔开：
 
 - Linux / macOS（`:`）：`export ARKSD_LOAD_ROOTS=/mnt/nas/refs:/data/assets`
-- Windows（`;`）：`set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`
+- Windows（`;`）：`set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`（**不要加引号**，`set` 会把引号也存进变量值）
 
 `ARKSD_LOAD_ROOTS` 是**额外**授权的目录，不会取代 `input/`。
 

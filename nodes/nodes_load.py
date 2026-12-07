@@ -25,7 +25,11 @@ def allowed_roots() -> list[str]:
     roots = [folder_paths.get_input_directory()]
     configured = os.environ.get("ARKSD_LOAD_ROOTS")
     if configured:
-        roots.extend(os.path.abspath(part) for part in configured.split(os.pathsep) if part)
+        # Windows `set VAR="path"` keeps the quotes in the value, so strip them.
+        for part in configured.split(os.pathsep):
+            part = part.strip().strip('"')
+            if part:
+                roots.append(os.path.abspath(part))
     return roots
 
 

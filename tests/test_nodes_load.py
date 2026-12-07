@@ -169,3 +169,10 @@ def test_input_root_stays_allowed_when_roots_configured(input_dir, tmp_path_fact
     monkeypatch.setenv("ARKSD_LOAD_ROOTS", str(extra))
     _touch(input_dir / "a.png")
     assert nodes_load.list_files("", True, 3, ["image"]) == ["a.png"]
+
+
+def test_quoted_root_is_accepted(input_dir, tmp_path_factory, monkeypatch):
+    extra = tmp_path_factory.mktemp("extra")
+    _touch(extra / "a.png")
+    monkeypatch.setenv("ARKSD_LOAD_ROOTS", f'"{extra}"')
+    assert nodes_load.list_files(str(extra), True, 3, ["image"]) == ["a.png"]

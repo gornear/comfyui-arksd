@@ -295,7 +295,7 @@ selecting a file shows a preview on the node.
 separator:
 
 - Linux / macOS (`:`): `export ARKSD_LOAD_ROOTS=/mnt/nas/refs:/data/assets`
-- Windows (`;`): `set ARKSD_LOAD_ROOTS=D:\assets;E:\refs`
+- Windows (`;`): `set ARKSD_LOAD_ROOTS=D:\assets;E:\refs` (do **not** add quotes; `set` keeps them in the value)
 
 `ARKSD_LOAD_ROOTS` adds folders on top of `input/`; it does not replace it.
 
