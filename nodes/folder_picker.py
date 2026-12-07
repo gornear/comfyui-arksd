@@ -1,13 +1,14 @@
 """Open a native folder picker on the server host.
 
-tkinter cannot run on the aiohttp event loop thread, so the picker runs in a
-short-lived subprocess and its stdout is the chosen path.
+The picker runs in a short-lived subprocess so it never blocks the aiohttp
+event loop. Windows uses PowerShell's FolderBrowserDialog because ComfyUI's
+embedded Python ships without tkinter; other platforms use tkinter.
 """
 
 import subprocess
 import sys
 
-_PICKER_SCRIPT = """
+_TK_SCRIPT = """
 import sys
 import tkinter
 from tkinter import filedialog
@@ -20,10 +21,19 @@ print(filedialog.askdirectory(initialdir=initial or None) or "")
 root.destroy()
 """
 
+_PS_SCRIPT = """
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+$dialog.SelectedPath = $args[0]
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+    Write-Output $dialog.SelectedPath
+}
+"""
 
-def _run_picker(initial_dir: str = "") -> str:
+
+def _run_tk(initial_dir: str) -> str:
     result = subprocess.run(
-        [sys.executable, "-c", _PICKER_SCRIPT, initial_dir],
+        [sys.executable, "-c", _TK_SCRIPT, initial_dir],
         capture_output=True,
         text=True,
         timeout=300,
@@ -32,6 +42,25 @@ def _run_picker(initial_dir: str = "") -> str:
         detail = result.stderr.strip() or f"picker exited with code {result.returncode}"
         raise RuntimeError(detail)
     return result.stdout.strip()
+
+
+def _run_powershell(initial_dir: str) -> str:
+    result = subprocess.run(
+        ["powershell", "-NoProfile", "-STA", "-Command", _PS_SCRIPT, initial_dir],
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"picker exited with code {result.returncode}"
+        raise RuntimeError(detail)
+    return result.stdout.strip()
+
+
+def _run_picker(initial_dir: str = "") -> str:
+    if sys.platform == "win32":
+        return _run_powershell(initial_dir)
+    return _run_tk(initial_dir)
 
 
 def pick_folder(initial_dir: str = "") -> str:
