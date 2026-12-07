@@ -299,12 +299,23 @@ separator:
 
 `ARKSD_LOAD_ROOTS` adds folders on top of `input/`; it does not replace it.
 
-> **Security note**: `location` can point at any folder inside the allowed
-> roots, and those files are readable by **anyone who can reach the ComfyUI
-> server port**. Only add folders you actually mean to share to
-> `ARKSD_LOAD_ROOTS`; do not add a whole disk or your home directory. The folder
-> picker opens on the machine running the ComfyUI process, so it is for local
-> use only.
+> **Security note (please read)**: `location` can point at any folder inside
+> the allowed roots, and those files are readable by **anyone who can reach the
+> ComfyUI server port**.
+>
+> - **Do not add a whole disk, your home directory, or any folder with
+>   sensitive data to `ARKSD_LOAD_ROOTS`**; add only the material folders you
+>   actually mean to share.
+> - **If ComfyUI listens on `0.0.0.0` or is exposed through nginx or similar**,
+>   anyone who can reach that port can **list and download** files in those
+>   folders. Put authentication (basic auth / OAuth) and source-IP limits in
+>   front of it.
+> - **The folder picker opens on the machine running the ComfyUI process**, so
+>   it is for local use only. Over a remote connection the window appears on the
+>   server (the user cannot see it), and the endpoint has no authentication, so
+>   it can be triggered repeatedly.
+> - **You are responsible** for any data exposure or security problem caused by
+>   exposing `ARKSD_LOAD_ROOTS` or listening on a public interface.
 
 | Slot | Accepts | Notes |
 |---|---|---|
