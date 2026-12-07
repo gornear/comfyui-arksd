@@ -187,3 +187,9 @@ def test_location_case_insensitive(input_dir, tmp_path_factory, monkeypatch):
     _touch(extra / "a.png")
     monkeypatch.setenv("ARKSD_LOAD_ROOTS", str(extra).upper())
     assert nodes_load.list_files(str(extra).lower(), True, 3, ["image"]) == ["a.png"]
+
+
+def test_camera_raw_is_excluded(input_dir):
+    _touch(input_dir / "a.png")
+    _touch(input_dir / "raw.cr3")
+    assert nodes_load.list_files("", True, 3, ["image"]) == ["a.png"]

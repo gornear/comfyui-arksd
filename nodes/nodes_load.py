@@ -20,6 +20,23 @@ from comfy_api.latest._input_impl import VideoFromFile
 from comfy_extras.nodes_audio import load as load_audio_file
 
 
+# Extensions the Load nodes list, per content type. A MIME filter would also
+# match camera raw (.cr3/.nef/.arw) and formats the browser cannot preview, so
+# the list is an explicit allowlist instead.
+CONTENT_EXTENSIONS = {
+    "image": {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".avif"},
+    "video": {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".mpg", ".mpeg", ".wmv", ".flv"},
+    "audio": {".mp3", ".wav", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wma", ".aiff", ".aif"},
+}
+
+
+def _allowed_extensions(content_types: list[str]) -> set[str]:
+    allowed: set[str] = set()
+    for content_type in content_types:
+        allowed |= CONTENT_EXTENSIONS.get(content_type, set())
+    return allowed
+
+
 def allowed_roots() -> list[str]:
     """Absolute roots a location may point at. input/ is always allowed."""
     roots = [folder_paths.get_input_directory()]
@@ -78,8 +95,8 @@ def list_files(location: str, recursive: bool, max_depth: int, content_types: li
                 candidates.append(path)
 
     names = [os.path.relpath(path, base).replace(os.sep, "/") for path in candidates]
-    kept = set(folder_paths.filter_files_content_types(names, content_types))
-    return sorted(name for name in names if name in kept)
+    allowed = _allowed_extensions(content_types)
+    return sorted(name for name in names if os.path.splitext(name)[1].lower() in allowed)
 
 
 class ArkSDLoadImage(io.ComfyNode):
