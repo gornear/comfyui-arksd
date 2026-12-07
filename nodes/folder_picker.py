@@ -24,10 +24,10 @@ root.destroy()
 _PS_SCRIPT = """
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
-$dialog.SelectedPath = $args[0]
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+$dialog.SelectedPath = '{initial}'
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {{
     Write-Output $dialog.SelectedPath
-}
+}}
 """
 
 
@@ -45,8 +45,11 @@ def _run_tk(initial_dir: str) -> str:
 
 
 def _run_powershell(initial_dir: str) -> str:
+    # PowerShell -Command treats trailing args as script text, so inline the
+    # initial path instead of passing it as an argument.
+    script = _PS_SCRIPT.format(initial=initial_dir.replace("'", "''"))
     result = subprocess.run(
-        ["powershell", "-NoProfile", "-STA", "-Command", _PS_SCRIPT, initial_dir],
+        ["powershell", "-NoProfile", "-STA", "-Command", script],
         capture_output=True,
         text=True,
         timeout=300,
