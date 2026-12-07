@@ -28,8 +28,9 @@ def _run_picker(initial_dir: str = "") -> str:
         text=True,
         timeout=300,
     )
-    if result.returncode != 0 and result.stderr.strip():
-        raise RuntimeError(result.stderr.strip())
+    if result.returncode != 0:
+        detail = result.stderr.strip() or f"picker exited with code {result.returncode}"
+        raise RuntimeError(detail)
     return result.stdout.strip()
 
 

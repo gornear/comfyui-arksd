@@ -278,6 +278,10 @@ function buildPicker(node, config, combo) {
 	return {
 		container,
 		refresh,
+		setStatus(message, isError = false) {
+			status.textContent = message;
+			status.style.color = isError ? "#a66" : "#aaa";
+		},
 		// Height of the media area for the current selection, or 0 when none.
 		mediaHeight(width) {
 			const media = preview.querySelector("img, video");
@@ -294,7 +298,7 @@ function buildPicker(node, config, combo) {
 	};
 }
 
-function buildFolderButton(node, refresh) {
+function buildFolderButton(node, refresh, setStatus) {
 	return el("button", {
 		style: { width: "100%", padding: "4px 6px" },
 		onclick: async () => {
@@ -306,7 +310,7 @@ function buildFolderButton(node, refresh) {
 					refresh();
 				}
 			} catch (error) {
-				console.warn(`[ArkSD] folder pick failed: ${error.message}`);
+				setStatus(`Pick failed: ${error.message}`, true);
 			}
 		},
 	}, "pick folder");
@@ -319,7 +323,7 @@ function attach(node, config) {
 	combo.hidden = true;
 
 	const picker = buildPicker(node, config, combo);
-	const folderButton = buildFolderButton(node, () => picker.refresh());
+	const folderButton = buildFolderButton(node, () => picker.refresh(), (m, e) => picker.setStatus(m, e));
 
 	// Put the folder button above `location`, and the picker below it.
 	const locationWidget = node.widgets?.find((w) => w.name === "location");

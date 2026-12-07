@@ -33,6 +33,13 @@ def allowed_roots() -> list[str]:
     return roots
 
 
+def _within(root: str, target: str) -> bool:
+    """Case-insensitive containment check (Windows paths are case-insensitive)."""
+    if folder_paths.is_within_directory(root, target):
+        return True
+    return folder_paths.is_within_directory(os.path.normcase(root), os.path.normcase(target))
+
+
 def resolve_location(location: str) -> str:
     """Absolute folder for location, raising ValueError when outside every allowed root."""
     input_dir = folder_paths.get_input_directory()
@@ -43,7 +50,7 @@ def resolve_location(location: str) -> str:
     else:
         target = os.path.join(input_dir, location)
     target = os.path.abspath(target)
-    if not any(folder_paths.is_within_directory(root, target) for root in allowed_roots()):
+    if not any(_within(root, target) for root in allowed_roots()):
         raise ValueError(f"Location {location!r} is outside the allowed roots")
     return target
 

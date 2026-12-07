@@ -176,3 +176,14 @@ def test_quoted_root_is_accepted(input_dir, tmp_path_factory, monkeypatch):
     _touch(extra / "a.png")
     monkeypatch.setenv("ARKSD_LOAD_ROOTS", f'"{extra}"')
     assert nodes_load.list_files(str(extra), True, 3, ["image"]) == ["a.png"]
+
+
+def test_location_case_insensitive(input_dir, tmp_path_factory, monkeypatch):
+    import sys
+
+    if sys.platform != "win32":
+        pytest.skip("case-insensitive paths are a Windows behavior")
+    extra = tmp_path_factory.mktemp("Extra")
+    _touch(extra / "a.png")
+    monkeypatch.setenv("ARKSD_LOAD_ROOTS", str(extra).upper())
+    assert nodes_load.list_files(str(extra).lower(), True, 3, ["image"]) == ["a.png"]
