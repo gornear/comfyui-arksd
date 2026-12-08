@@ -107,13 +107,22 @@ async def _request(method: str, path: str, api_key: str, **kwargs) -> dict:
     return response.json()
 
 
+# Domains the LLM node can use: text and vision-language models. Everything
+# else (image/video/audio generation, embeddings, rerankers) cannot answer a
+# chat completion, so it is dropped from the picker.
+CHAT_DOMAINS = {"LLM", "VLM"}
+
+
 async def list_models(api_key: str) -> list[dict]:
-    """Return the Ark model catalog, minus retired models.
+    """Return the Ark chat model catalog, minus retired models.
 
     This is the platform-wide catalog, not the set of models this account has
     opened; Ark exposes no endpoint for the latter. A model that appears here
     can still answer ``ModelNotOpen`` when submitted, which the caller reports
     with a console hint.
+
+    Only text and vision-language models are kept: the node returns text, so
+    image, video, audio, embedding and reranker models are of no use.
 
     Retired and retiring models are dropped: picking one only leads to a
     request that fails or soon will.
@@ -126,16 +135,19 @@ async def list_models(api_key: str) -> list[dict]:
         model_id = str(entry.get("id") or "")
         if not model_id:
             continue
+        domain = str(entry.get("domain") or "")
+        if domain not in CHAT_DOMAINS:
+            continue
         models.append(
             {
                 "id": model_id,
                 "name": str(entry.get("name") or model_id),
                 "status": str(entry.get("status") or ""),
-                "domain": str(entry.get("domain") or ""),
+                "domain": domain,
             }
         )
     models.sort(key=lambda m: (m["domain"], m["id"]))
-    LOGGER.info("[ArkSD] listed %d models", len(models))
+    LOGGER.info("[ArkSD] listed %d chat models", len(models))
     return models
 
 
