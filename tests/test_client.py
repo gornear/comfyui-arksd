@@ -41,3 +41,68 @@ def test_model_not_open_still_carries_the_hint():
     payload = {"error": {"code": "ModelNotOpen", "message": "not opened"}}
     error = client.ArkError.from_response(403, payload)
     assert "Model Square" in error.hint
+
+
+# ------------------------------------------------- wait_for_task retry
+
+
+def _run_wait(monkeypatch, get_task, **kwargs):
+    import asyncio
+    from nodes import client
+
+    monkeypatch.setattr(client, "get_task", get_task)
+    monkeypatch.setattr(client.asyncio, "sleep", _no_sleep)
+    return asyncio.run(client.wait_for_task("k", "cgt-1", **kwargs))
+
+
+async def _no_sleep(_seconds):
+    return None
+
+
+def test_wait_for_task_retries_transient_errors(monkeypatch):
+    from nodes import client
+
+    calls = {"n": 0}
+
+    async def flaky(api_key, task_id):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise client.ArkError("NetworkError", "boom")
+        return {"status": "succeeded", "content": {"video_url": "u"}}
+
+    task = _run_wait(monkeypatch, flaky, timeout=60, poll_interval=1.0)
+    assert task["status"] == "succeeded"
+    assert calls["n"] == 3
+
+
+def test_wait_for_task_gives_up_after_max_retries(monkeypatch):
+    from nodes import client
+
+    calls = {"n": 0}
+
+    async def always_fail(api_key, task_id):
+        calls["n"] += 1
+        raise client.ArkError("NetworkError", "boom")
+
+    with pytest.raises(client.ArkError):
+        _run_wait(monkeypatch, always_fail, timeout=60, poll_interval=1.0)
+    assert calls["n"] == client.MAX_POLL_RETRIES + 1
+
+
+def test_wait_for_task_retry_counter_resets_after_success(monkeypatch):
+    from nodes import client
+
+    calls = {"n": 0}
+
+    async def flaky(api_key, task_id):
+        calls["n"] += 1
+        # Fail twice, succeed once (running), fail twice, then succeed.
+        if calls["n"] in (1, 2, 4, 5):
+            raise client.ArkError("NetworkError", "boom")
+        if calls["n"] == 3:
+            return {"status": "running"}
+        return {"status": "succeeded", "content": {"video_url": "u"}}
+
+    task = _run_wait(monkeypatch, flaky, timeout=60, poll_interval=1.0)
+    assert task["status"] == "succeeded"
+    assert calls["n"] == 6

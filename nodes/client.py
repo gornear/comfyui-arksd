@@ -13,7 +13,7 @@ import logging
 
 import httpx
 
-from .constants import DEFAULT_POLL_INTERVAL, DEFAULT_TIMEOUT
+from .constants import DEFAULT_POLL_INTERVAL, DEFAULT_TIMEOUT, MAX_POLL_RETRIES
 
 LOGGER = logging.getLogger("arksd")
 
@@ -193,16 +193,40 @@ async def wait_for_task(
 ) -> dict:
     """Poll a task until it reaches a terminal state.
 
-    Raises ``ArkError`` on failure, expiry, or timeout. If ComfyUI's Cancel
-    button is pressed while waiting, the remote task is cancelled and the
-    interrupt is re-raised so ComfyUI can unwind normally.
+    Raises ``ArkError`` on failure, expiry, or timeout. A poll that fails with
+    a transient error is retried up to ``MAX_POLL_RETRIES`` consecutive times
+    before the wait gives up, so a single network or server hiccup does not
+    abort the whole generation. If ComfyUI's Cancel button is pressed while
+    waiting, the remote task is cancelled and the interrupt is re-raised so
+    ComfyUI can unwind normally.
     """
     import comfy.model_management as model_management
 
     elapsed = 0.0
+    failures = 0
     while True:
         model_management.throw_exception_if_processing_interrupted()
-        task = await get_task(api_key, task_id)
+        try:
+            task = await get_task(api_key, task_id)
+        except ArkError as exc:
+            failures += 1
+            if failures > MAX_POLL_RETRIES:
+                raise
+            LOGGER.warning(
+                "[ArkSD] task %s poll failed (%d/%d), retrying: %s",
+                task_id,
+                failures,
+                MAX_POLL_RETRIES,
+                exc,
+            )
+            try:
+                await asyncio.sleep(poll_interval)
+            except asyncio.CancelledError:
+                await _cancel_quietly(api_key, task_id)
+                raise
+            elapsed += poll_interval
+            continue
+        failures = 0
         status = task.get("status")
         if status == "succeeded":
             return task

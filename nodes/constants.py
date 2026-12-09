@@ -125,6 +125,10 @@ DEFAULT_TIMEOUT = 1800
 MIN_TIMEOUT = 300
 MAX_TIMEOUT = 86400
 DEFAULT_POLL_INTERVAL = 10.0
+# Consecutive failed polls tolerated before a wait gives up. A single poll can
+# fail on a transient network or server error; retrying keeps the wait alive
+# until the timeout instead of aborting the whole generation.
+MAX_POLL_RETRIES = 5
 
 # Asset list cache lifetime, in seconds.
 ASSET_CACHE_TTL = 300
