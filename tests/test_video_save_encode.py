@@ -2,26 +2,10 @@
 
 import numpy as np
 import pytest
-import torch
-from fractions import Fraction
 
 import av
 
-from comfy_api.latest._util import VideoComponents
 from nodes import video_save
-
-
-def _components(frames=24, size=256, fps=24, audio=True, audio_scale=1.0):
-    images = torch.zeros((frames, size, size, 3))
-    images[..., 0] = torch.linspace(0, 1, frames)[:, None, None]
-    payload = None
-    if audio:
-        sample_rate = 44100
-        samples = int(sample_rate / fps * frames * audio_scale)
-        wave = torch.zeros((1, 2, samples))
-        wave[0, 0] = torch.sin(torch.linspace(0, 400, samples))
-        payload = {"waveform": wave, "sample_rate": sample_rate}
-    return VideoComponents(images=images, frame_rate=Fraction(fps), audio=payload)
 
 
 def _audio_codec_of(path):
@@ -36,10 +20,13 @@ def _audio_codec_of(path):
     ("aac", "aac"),
 ])
 def test_every_container_audio_combination_writes_a_readable_file(tmp_path, container, ext, audio_codec, expected):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path)
     path = tmp_path / f"out.{ext}"
     video_save.write_video(
         str(path),
-        _components(),
+        VideoFromFile(str(source)),
         container=container,
         video_codec="h264",
         preset="fastest",
@@ -52,38 +39,27 @@ def test_every_container_audio_combination_writes_a_readable_file(tmp_path, cont
 
 
 def test_video_without_audio_still_writes(tmp_path):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path, audio=False)
     path = tmp_path / "silent.mp4"
     video_save.write_video(
         str(path),
-        _components(audio=False),
+        VideoFromFile(str(source)),
         container="mp4", video_codec="h264", preset="fastest", crf=23,
         audio_codec="flac", audio_quality="V0",
     )
     assert _audio_codec_of(path) == []
 
 
-def test_audio_is_truncated_to_the_video_duration(tmp_path):
-    path = tmp_path / "long_audio.mp4"
-    # Audio twice as long as the video.
-    video_save.write_video(
-        str(path),
-        _components(frames=24, fps=24, audio_scale=2.0),
-        container="mp4", video_codec="h264", preset="fastest", crf=23,
-        audio_codec="aac", audio_quality="V0",
-    )
-    with av.open(str(path)) as container:
-        audio = container.streams.audio[0]
-        video = container.streams.video[0]
-        audio_seconds = float(audio.duration * audio.time_base)
-        video_seconds = float(video.duration * video.time_base)
-    assert audio_seconds <= video_seconds + 0.2
-
-
 def test_metadata_survives_the_mp4_write(tmp_path):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path, audio=False)
     path = tmp_path / "tagged.mp4"
     video_save.write_video(
         str(path),
-        _components(audio=False),
+        VideoFromFile(str(source)),
         container="mp4", video_codec="h264", preset="fastest", crf=23,
         audio_codec="flac", audio_quality="V0",
         metadata={"prompt": '{"1": {}}'},
@@ -93,18 +69,21 @@ def test_metadata_survives_the_mp4_write(tmp_path):
 
 
 def test_missing_hardware_encoder_falls_back_to_software(tmp_path, monkeypatch):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
     seen = {}
     real = video_save.pick_video_encoder
 
-    def no_nvenc(candidates):
+    def no_nvenc(candidates, width, height, frame_rate, options_for):
         seen["candidates"] = candidates
-        return real([name for name in candidates if "_nvenc" not in name])
+        return real([name for name in candidates if "_nvenc" not in name], width, height, frame_rate, options_for)
 
     monkeypatch.setattr(video_save, "pick_video_encoder", no_nvenc)
+    source = _source_file(tmp_path, audio=False)
     path = tmp_path / "fallback.mp4"
     video_save.write_video(
         str(path),
-        _components(audio=False),
+        VideoFromFile(str(source)),
         container="mp4", video_codec="h264", preset="fastest", crf=23,
         audio_codec="flac", audio_quality="V0",
     )
@@ -112,3 +91,63 @@ def test_missing_hardware_encoder_falls_back_to_software(tmp_path, monkeypatch):
     assert path.stat().st_size > 0
     with av.open(str(path)) as container:
         assert container.streams.video[0].codec_context.name == "h264"
+
+
+def _source_file(tmp_path, *, audio=True):
+    """Write an h264+aac mp4 and return its path."""
+    path = tmp_path / "source.mp4"
+    with av.open(str(path), mode="w", format="mp4") as out:
+        vs = out.add_stream("libx264", rate=10)
+        vs.width, vs.height, vs.pix_fmt = 64, 64, "yuv420p"
+        aus = out.add_stream("aac", rate=44100, layout="stereo") if audio else None
+        for i in range(10):
+            arr = np.zeros((64, 64, 3), dtype=np.uint8)
+            arr[:, :, 0] = i * 20
+            frame = av.VideoFrame.from_ndarray(arr, format="rgb24")
+            frame.pts = i
+            for packet in vs.encode(frame.reformat(format="yuv420p")):
+                out.mux(packet)
+        for packet in vs.encode(None):
+            out.mux(packet)
+        if aus is not None:
+            samples = 44100
+            wave = np.zeros((2, samples), dtype=np.float32)
+            wave[0] = np.sin(np.linspace(0, 400, samples))
+            af = av.AudioFrame.from_ndarray(wave, format="fltp", layout="stereo")
+            af.sample_rate = 44100
+            af.pts = 0
+            for packet in aus.encode(af):
+                out.mux(packet)
+            for packet in aus.encode(None):
+                out.mux(packet)
+    return path
+
+
+def _stream_codecs(path):
+    with av.open(str(path)) as container:
+        return [(s.type, s.codec_context.name) for s in container.streams]
+
+
+@pytest.mark.parametrize("video_codec,audio_codec,expected", [
+    ("direct", "direct", [("video", "h264"), ("audio", "aac")]),
+    ("direct", "flac", [("video", "h264"), ("audio", "flac")]),
+    ("h264", "direct", [("video", "h264"), ("audio", "aac")]),
+    ("h264", "flac", [("video", "h264"), ("audio", "flac")]),
+])
+def test_direct_and_reencode_combinations(tmp_path, video_codec, audio_codec, expected):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path)
+    out_path = tmp_path / "out.mkv"
+    video_save.write_video(
+        str(out_path),
+        VideoFromFile(str(source)),
+        container="mkv",
+        video_codec=video_codec,
+        preset="fastest",
+        crf=23,
+        audio_codec=audio_codec,
+        audio_quality="V0",
+    )
+    assert out_path.stat().st_size > 0
+    assert _stream_codecs(out_path) == expected

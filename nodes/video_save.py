@@ -7,7 +7,6 @@ output nodes. This writes the container itself with PyAV.
 
 import json
 import logging
-import math
 import os
 from fractions import Fraction
 
@@ -17,7 +16,14 @@ import folder_paths
 from comfy.cli_args import args
 from comfy_api.latest import io, ui
 
-from .video_utils import AV1_ENCODERS, H264_ENCODERS, PRESETS, pick_video_encoder, video_encoder_options
+from .video_utils import (
+    AV1_ENCODERS,
+    H264_ENCODERS,
+    H265_ENCODERS,
+    PRESETS,
+    pick_video_encoder,
+    video_encoder_options,
+)
 
 LOGGER = logging.getLogger("arksd")
 
@@ -25,10 +31,12 @@ AUDIO_ENCODERS = {"flac": "flac", "mp3": "libmp3lame", "aac": "aac"}
 
 AUDIO_LAYOUTS = {1: "mono", 2: "stereo", 6: "5.1"}
 
+VIDEO_ENCODERS = {"h264": H264_ENCODERS, "h265": H265_ENCODERS, "av1": AV1_ENCODERS}
+
 
 def write_video(
     path: str,
-    components,
+    video,
     container: str,
     video_codec: str,
     preset: str,
@@ -37,57 +45,94 @@ def write_video(
     audio_quality: str,
     metadata: dict | None = None,
 ) -> None:
-    """Encode ``components`` into ``path``."""
+    """Write ``video`` into ``path``, copying or re-encoding each track.
+
+    A track whose codec is ``direct`` is stream-copied; any other codec is
+    decoded and re-encoded. Both tracks are walked in one ``demux`` pass, so
+    the source is read once and the output is muxed in a single container.
+    """
     open_kwargs = {"mode": "w", "format": "mp4" if container == "mp4" else "matroska"}
     if container == "mp4":
         # Without this ffmpeg drops non-standard metadata tags from isobmff.
         open_kwargs["options"] = {"movflags": "use_metadata_tags"}
 
-    candidates = H264_ENCODERS if video_codec == "h264" else AV1_ENCODERS
-    encoder = pick_video_encoder(candidates)
-    if encoder is None:
-        encoder = candidates[-1]
-        LOGGER.info("[ArkSD] no hardware encoder available, saving with %s", encoder)
-
-    images = components.images
-    frame_count, height, width = images.shape[:3]
-    frame_rate = Fraction(round(components.frame_rate * 1000), 1000)
-
-    with av.open(path, **open_kwargs) as out:
+    with av.open(video.get_stream_source(), mode="r") as src, av.open(path, **open_kwargs) as out:
         if metadata:
             for key, value in metadata.items():
                 out.metadata[key] = value if isinstance(value, str) else json.dumps(value)
 
-        video_stream = out.add_stream(encoder, rate=frame_rate)
-        video_stream.width = width
-        video_stream.height = height
-        video_stream.pix_fmt = "yuv420p"
-        video_stream.options = video_encoder_options(encoder, crf, preset)
+        vin = src.streams.video[0] if src.streams.video else None
+        ain = _last_audio_stream(src)
 
-        audio_stream = _add_audio_stream(out, components.audio, audio_codec, audio_quality)
+        vout = _add_video_stream(out, vin, video_codec, preset, crf)
+        aout = _add_audio_stream(out, ain, audio_codec, audio_quality)
 
-        # isobmff containers reject video-then-audio muxing without rebasing
-        # timestamps, so the audio goes in first with an explicit pts.
-        if audio_stream is not None:
-            _write_audio(out, audio_stream, components.audio, frame_rate, frame_count)
+        for packet in src.demux():
+            if packet.dts is None:
+                continue
+            if vin is not None and packet.stream is vin:
+                if video_codec == "direct":
+                    packet.stream = vout
+                    out.mux(packet)
+                else:
+                    for frame in packet.decode():
+                        for encoded in vout.encode(frame):
+                            out.mux(encoded)
+            elif ain is not None and packet.stream is ain:
+                if audio_codec == "direct":
+                    packet.stream = aout
+                    out.mux(packet)
+                else:
+                    for frame in packet.decode():
+                        for encoded in aout.encode(frame):
+                            out.mux(encoded)
 
-        for index in range(frame_count):
-            array = (images[index].clamp(0, 1) * 255).byte().cpu().numpy()
-            frame = av.VideoFrame.from_ndarray(array, format="rgb24")
-            frame.pts = index
-            frame = frame.reformat(format="yuv420p")
-            for packet in video_stream.encode(frame):
+        if video_codec != "direct" and vout is not None:
+            for packet in vout.encode(None):
                 out.mux(packet)
-        for packet in video_stream.encode(None):
-            out.mux(packet)
+        if audio_codec != "direct" and aout is not None:
+            for packet in aout.encode(None):
+                out.mux(packet)
 
 
-def _add_audio_stream(out, audio, audio_codec, audio_quality):
-    """Add the audio stream, or return None when the video has no audio."""
-    if audio is None:
+def _last_audio_stream(src):
+    """Return the last audio stream, or None when the source has none."""
+    return src.streams.audio[-1] if src.streams.audio else None
+
+
+def _add_video_stream(out, vin, video_codec, preset, crf):
+    """Add the video stream, or return None when the source has no video."""
+    if vin is None:
         return None
-    sample_rate = int(audio["sample_rate"])
-    channels = audio["waveform"].shape[1]
+    if video_codec == "direct":
+        return out.add_stream_from_template(template=vin, opaque=True)
+    candidates = VIDEO_ENCODERS[video_codec]
+    encoder = pick_video_encoder(
+        candidates,
+        vin.codec_context.width,
+        vin.codec_context.height,
+        vin.average_rate,
+        lambda name: video_encoder_options(name, crf, preset),
+    )
+    if encoder is None:
+        encoder = candidates[-1]
+        LOGGER.info("[ArkSD] no hardware encoder available, saving with %s", encoder)
+    stream = out.add_stream(encoder, rate=vin.average_rate)
+    stream.width = vin.codec_context.width
+    stream.height = vin.codec_context.height
+    stream.pix_fmt = "yuv420p"
+    stream.options = video_encoder_options(encoder, crf, preset)
+    return stream
+
+
+def _add_audio_stream(out, ain, audio_codec, audio_quality):
+    """Add the audio stream, or return None when the source has no audio."""
+    if ain is None:
+        return None
+    if audio_codec == "direct":
+        return out.add_stream_from_template(template=ain, opaque=True)
+    sample_rate = ain.codec_context.sample_rate
+    channels = ain.codec_context.channels
     layout = AUDIO_LAYOUTS.get(channels, "stereo")
     stream = out.add_stream(AUDIO_ENCODERS[audio_codec], rate=sample_rate, layout=layout)
     if audio_codec == "mp3":
@@ -96,23 +141,6 @@ def _add_audio_stream(out, audio, audio_codec, audio_quality):
         else:
             stream.bit_rate = int(audio_quality.rstrip("k")) * 1000
     return stream
-
-
-def _write_audio(out, stream, audio, frame_rate, frame_count):
-    """Write the whole audio track, trimmed to the video's duration."""
-    sample_rate = int(audio["sample_rate"])
-    channels = audio["waveform"].shape[1]
-    layout = AUDIO_LAYOUTS.get(channels, "stereo")
-    samples = math.ceil(sample_rate / frame_rate * frame_count)
-    waveform = audio["waveform"][0, :, :samples]
-
-    frame = av.AudioFrame.from_ndarray(waveform.contiguous().numpy(), format="fltp", layout=layout)
-    frame.sample_rate = sample_rate
-    frame.pts = 0
-    for packet in stream.encode(frame):
-        out.mux(packet)
-    for packet in stream.encode(None):
-        out.mux(packet)
 
 
 class ArkSD_SaveVideo(io.ComfyNode):
