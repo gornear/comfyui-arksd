@@ -124,7 +124,7 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Query Task** | Fetch one task by id and wait for its video; outputs the video, seed, status, and the task id |
 | **ArkSD Last Frame** | Read the last frame of a video without decoding all of it |
 | **ArkSD Paint** | Paint on an image inside the node (brush / eraser, size, color, undo) and output the flattened result |
-| **ArkSD Save Video** | Save a video with a selectable flac / mp3 / aac audio codec |
+| **ArkSD Save Video** | Save a video with selectable direct / h264 / h265 / av1 video and direct / flac / mp3 / aac audio codecs |
 | **ArkSD Task List** | Browse, auto-refresh, page through, and cancel tasks (UI only) |
 | **ArkSD LLM** | Call Ark's chat completions endpoint; returns text, up to 5 images |
 | **ArkSD Texts** | Concatenate up to 10 text inputs into one string |
@@ -492,15 +492,18 @@ changes the container and leaves the soundtrack as aac. **ArkSD Save Video** han
 | Input | Default | Options |
 |---|---|---|
 | `container` | mp4 | mp4 / mkv |
-| `video_codec` | h264 | h264 / av1 |
+| `video_codec` | **direct** | direct / h264 / h265 / av1 |
 | `preset` | medium | fastest / fast / medium / slow / slowest |
 | `crf` | 23 | 0–51 |
-| `audio_codec` | **flac** | flac / mp3 / aac |
+| `audio_codec` | **direct** | direct / flac / mp3 / aac |
 | `quality` | V0 | V0 / 128k / 320k (only shown for mp3) |
 
+- **direct copies the track** without decoding or re-encoding. `direct` + `direct` is a pure remux: both bitstreams are unchanged
+- **Audio only**: `video_codec=direct` + `audio_codec=flac` keeps the original video bitstream and converts only the audio
+- **Video only**: `video_codec=h264` + `audio_codec=direct` keeps the original audio bitstream and re-encodes only the video
 - **flac is 16-bit** and lossless; both mp4 and mkv carry it
 - **mp3** `V0` is variable bitrate at roughly 245 kbps; `128k` and `320k` are constant bitrate
-- **crf** is one number shared by hardware and software encoding; all five `preset` names exist on both CPU and NVIDIA encoders
+- **crf** is one number shared by hardware and software encoding; all five `preset` names exist on both CPU and NVIDIA encoders; both are ignored when `direct` is chosen
 - NVIDIA hardware encoding is used automatically when available, with a CPU fallback, so there is nothing to switch
 - The `video` output passes the input through unchanged, like the official node
 
