@@ -171,9 +171,9 @@ class ArkSD_SaveVideo(io.ComfyNode):
                 ),
                 io.Combo.Input(
                     "video_codec",
-                    options=["h264", "av1"],
-                    default="h264",
-                    tooltip="h264 is the safe choice; av1 is smaller at the same quality but slower to encode.",
+                    options=["direct", "h264", "h265", "av1"],
+                    default="direct",
+                    tooltip="direct copies the video stream without re-encoding; h264 is the safe re-encode, h265 and av1 are smaller at the same quality but slower.",
                 ),
                 io.Combo.Input(
                     "preset",
@@ -191,6 +191,7 @@ class ArkSD_SaveVideo(io.ComfyNode):
                 io.DynamicCombo.Input(
                     "audio_codec",
                     options=[
+                        io.DynamicCombo.Option("direct", []),
                         io.DynamicCombo.Option("flac", []),
                         io.DynamicCombo.Option(
                             "mp3",
@@ -205,7 +206,7 @@ class ArkSD_SaveVideo(io.ComfyNode):
                         ),
                         io.DynamicCombo.Option("aac", []),
                     ],
-                    tooltip="flac is lossless, mp3 and aac are lossy. flac is saved at 16-bit.",
+                    tooltip="direct copies the audio stream without re-encoding; flac is lossless, mp3 and aac are lossy. flac is saved at 16-bit.",
                 ),
             ],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
@@ -245,7 +246,7 @@ class ArkSD_SaveVideo(io.ComfyNode):
         file = f"{filename}_{counter:05}_.{container}"
         write_video(
             os.path.join(full_output_folder, file),
-            video.get_components(),
+            video,
             container=container,
             video_codec=video_codec,
             preset=preset,

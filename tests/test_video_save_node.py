@@ -1,11 +1,5 @@
 """Schema and argument handling for the ArkSD Save Video node."""
 
-import av
-import numpy as np
-import torch
-from fractions import Fraction
-
-from comfy_api.latest._util import VideoComponents
 from nodes.video_save import ArkSD_SaveVideo
 
 
@@ -34,18 +28,30 @@ def test_schema_offers_the_spec_combos():
     schema = ArkSD_SaveVideo.define_schema()
     by_id = {entry.id: entry for entry in schema.inputs}
     assert by_id["container"].options == ["mp4", "mkv"]
-    assert by_id["video_codec"].options == ["h264", "av1"]
+    assert by_id["video_codec"].options == ["direct", "h264", "h265", "av1"]
+    assert by_id["video_codec"].default == "direct"
     assert by_id["preset"].options == ["fastest", "fast", "medium", "slow", "slowest"]
     assert by_id["preset"].default == "medium"
     assert by_id["crf"].default == 23
+
+
+def test_audio_codec_defaults_to_direct_and_offers_it():
+    schema = ArkSD_SaveVideo.define_schema()
+    by_id = {entry.id: entry for entry in schema.inputs}
+    options = {option.key: option for option in by_id["audio_codec"].options}
+    assert list(options) == ["direct", "flac", "mp3", "aac"]
+    # A DynamicCombo has no `.default`; the first option is the default.
+    assert list(options)[0] == "direct"
+    assert options["direct"].inputs == []
 
 
 def test_audio_quality_only_appears_for_mp3():
     schema = ArkSD_SaveVideo.define_schema()
     by_id = {entry.id: entry for entry in schema.inputs}
     options = {option.key: option for option in by_id["audio_codec"].options}
-    assert list(options) == ["flac", "mp3", "aac"]
+    assert list(options) == ["direct", "flac", "mp3", "aac"]
     assert options["mp3"].inputs, "mp3 must carry the quality input"
+    assert options["direct"].inputs == []
     assert options["flac"].inputs == []
     assert options["aac"].inputs == []
     quality = options["mp3"].inputs[0]
@@ -62,18 +68,14 @@ def test_resolve_save_args_reads_the_dynamic_combo_dict():
 def test_execute_returns_the_input_video_and_writes_the_file(tmp_path, monkeypatch):
     import folder_paths
     monkeypatch.setattr(folder_paths, "get_output_directory", lambda: str(tmp_path))
-    images = torch.zeros((12, 32, 32, 3))
-    components = VideoComponents(images=images, frame_rate=Fraction(24))
     calls = {}
 
     class FakeVideo:
-        def get_components(self):
-            return components
-
         def get_dimensions(self):
             return 32, 32
 
-    def fake_write(path, comp, **kwargs):
+    def fake_write(path, video, **kwargs):
+        calls["video"] = video
         calls.update(kwargs)
         with open(path, "wb") as handle:
             handle.write(b"x")
@@ -81,9 +83,10 @@ def test_execute_returns_the_input_video_and_writes_the_file(tmp_path, monkeypat
     monkeypatch.setattr("nodes.video_save.write_video", fake_write)
     video = FakeVideo()
     output = ArkSD_SaveVideo.execute(
-        video, "video/test", "mkv", "h264", "medium", 23, {"audio_codec": "flac"},
+        video, "video/test", "mkv", "direct", "medium", 23, {"audio_codec": "direct"},
     )
     assert output.args[0] is video
+    assert calls["video"] is video
     assert calls["container"] == "mkv"
-    assert calls["audio_codec"] == "flac"
+    assert calls["audio_codec"] == "direct"
     assert (tmp_path / "video").is_dir()
