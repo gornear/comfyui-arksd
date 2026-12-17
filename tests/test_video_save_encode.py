@@ -129,12 +129,12 @@ def _stream_codecs(path):
 
 
 @pytest.mark.parametrize("video_codec,audio_codec,expected", [
-    ("direct", "direct", [("video", "h264"), ("audio", "aac")]),
-    ("direct", "flac", [("video", "h264"), ("audio", "flac")]),
-    ("h264", "direct", [("video", "h264"), ("audio", "aac")]),
+    ("copy", "copy", [("video", "h264"), ("audio", "aac")]),
+    ("copy", "flac", [("video", "h264"), ("audio", "flac")]),
+    ("h264", "copy", [("video", "h264"), ("audio", "aac")]),
     ("h264", "flac", [("video", "h264"), ("audio", "flac")]),
 ])
-def test_direct_and_reencode_combinations(tmp_path, video_codec, audio_codec, expected):
+def test_copy_and_reencode_combinations(tmp_path, video_codec, audio_codec, expected):
     from comfy_api.latest._input_impl.video_types import VideoFromFile
 
     source = _source_file(tmp_path)
@@ -165,13 +165,13 @@ def test_h265_reencode_writes_hevc(tmp_path):
         video_codec="h265",
         preset="fastest",
         crf=23,
-        audio_codec="direct",
+        audio_codec="copy",
         audio_quality="V0",
     )
     assert _stream_codecs(out_path) == [("video", "hevc"), ("audio", "aac")]
 
 
-def test_direct_without_audio_writes_video_only(tmp_path):
+def test_copy_without_audio_writes_video_only(tmp_path):
     from comfy_api.latest._input_impl.video_types import VideoFromFile
 
     source = _source_file(tmp_path, audio=False)
@@ -180,10 +180,10 @@ def test_direct_without_audio_writes_video_only(tmp_path):
         str(out_path),
         VideoFromFile(str(source)),
         container="mp4",
-        video_codec="direct",
+        video_codec="copy",
         preset="fastest",
         crf=23,
-        audio_codec="direct",
+        audio_codec="copy",
         audio_quality="V0",
     )
     assert _stream_codecs(out_path) == [("video", "h264")]

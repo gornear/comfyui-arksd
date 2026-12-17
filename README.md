@@ -23,7 +23,7 @@
 ## 功能
 
 - **ArkSD Load Image / Audio / Video**：从任意文件夹加载素材，支持递归子目录、下拉列表带缩略图，方便按项目整理引用
-- **ArkSD Save Video**：保存时视频/音频可各自选 **direct（默认，直出）/ h264 / h265 / av1** 与 **direct（默认，直出）/ flac / mp3 / aac**，容器 mp4 或 mkv —— 专治 Resolve 不认 aac 的问题
+- **ArkSD Save Video**：保存时视频/音频可各自选 **copy（默认，直出）/ h264 / h265 / av1** 与 **copy（默认，直出）/ flac / mp3 / aac**，容器 mp4 或 mkv —— 专治 Resolve 不认 aac 的问题
 - **Seedance 2.5**、**2.5 Flash**、**2.0**、**2.0 Fast**、**2.0 Mini** 各自独立的节点
 - **Seed Audio 1.5** 音频生成：**文生音频**、**多模态参考生音频**（音频 / 图片 / 视频参考）、**音频分轨**（最多 6 条音轨）、**视频翻配**（30 语种，自动翻译或按字幕配音）
 - 音频节点可输出字幕（SRT / JSONL），并配 **ArkSD Save Audio**（mp3 / flac / ogg_opus）与 **ArkSD Save Subtitle** 落盘
@@ -117,7 +117,7 @@ git pull
 | **ArkSD Query Task** | 按任务 ID 查询并等待出片；输出视频、种子、状态和该任务 ID |
 | **ArkSD Last Frame** | 读取视频的最后一帧，无需全量解码 |
 | **ArkSD Paint** | 在节点内对图像涂鸦（画笔 / 橡皮、大小、颜色、撤销），输出合成后的图 |
-| **ArkSD Save Video** | 保存视频，视频/音频编码可各自选 direct / h264 / h265 / av1 与 direct / flac / mp3 / aac |
+| **ArkSD Save Video** | 保存视频，视频/音频编码可各自选 copy / h264 / h265 / av1 与 copy / flac / mp3 / aac |
 | **ArkSD Task List** | 浏览、自动刷新、翻页、取消任务（纯 UI） |
 | **ArkSD LLM** | 调用方舟对话接口，返回文本，最多 5 张图 |
 | **ArkSD Texts** | 把最多 10 段文本拼接成一段 |
@@ -454,18 +454,18 @@ LoadVideo ──VIDEO──> ArkSD Last Frame ──IMAGE──> ArkSD Seedance 
 | 输入 | 默认 | 选项 |
 |---|---|---|
 | `container` | mp4 | mp4 / mkv |
-| `video_codec` | **direct** | direct / h264 / h265 / av1 |
+| `video_codec` | **copy** | copy / h264 / h265 / av1 |
 | `preset` | medium | fastest / fast / medium / slow / slowest |
 | `crf` | 23 | 0–51 |
-| `audio_codec` | **direct** | direct / flac / mp3 / aac |
+| `audio_codec` | **copy** | copy / flac / mp3 / aac |
 | `quality` | V0 | V0 / 128k / 320k（仅选 mp3 时出现） |
 
-- **direct 直出**：该轨道原样拷贝，不解码、不重编码。`direct` + `direct` 就是纯转封装（remux），视频和音频码流都不变
-- **只换音频**：`video_codec=direct` + `audio_codec=flac` 保留原始视频码流，只把音频转成 flac
-- **只换视频**：`video_codec=h264` + `audio_codec=direct` 保留原始音频码流，只重编码视频
+- **copy 直出**：该轨道原样拷贝，不解码、不重编码（同 ffmpeg 的 `-c copy`）。`copy` + `copy` 就是纯转封装（remux），视频和音频码流都不变
+- **只换音频**：`video_codec=copy` + `audio_codec=flac` 保留原始视频码流，只把音频转成 flac
+- **只换视频**：`video_codec=h264` + `audio_codec=copy` 保留原始音频码流，只重编码视频
 - **flac 固定 16-bit**，无损；mp4 和 mkv 都能装 flac
 - **mp3** 的 `V0` 是可变码率（平均约 245 kbps），`128k` / `320k` 是固定码率
-- **crf** 软编硬编共用同一个数字；`preset` 的五个名字在 CPU 和 NVIDIA 上都有效；选 `direct` 时两者被忽略
+- **crf** 软编硬编共用同一个数字；`preset` 的五个名字在 CPU 和 NVIDIA 上都有效；选 `copy` 时两者被忽略
 - 有 NVIDIA 显卡时自动用硬件编码，没有则回退到 CPU，无需手动切换
 - 输出 `video` 原样透传，和官方节点一致
 

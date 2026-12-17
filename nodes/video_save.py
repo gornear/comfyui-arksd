@@ -47,7 +47,7 @@ def write_video(
 ) -> None:
     """Write ``video`` into ``path``, copying or re-encoding each track.
 
-    A track whose codec is ``direct`` is stream-copied; any other codec is
+    A track whose codec is ``copy`` is stream-copied; any other codec is
     decoded and re-encoded. Both tracks are walked in one ``demux`` pass, so
     the source is read once and the output is muxed in a single container.
     """
@@ -71,7 +71,7 @@ def write_video(
             if packet.dts is None:
                 continue
             if vin is not None and packet.stream is vin:
-                if video_codec == "direct":
+                if video_codec == "copy":
                     packet.stream = vout
                     out.mux(packet)
                 else:
@@ -79,7 +79,7 @@ def write_video(
                         for encoded in vout.encode(frame):
                             out.mux(encoded)
             elif ain is not None and packet.stream is ain:
-                if audio_codec == "direct":
+                if audio_codec == "copy":
                     packet.stream = aout
                     out.mux(packet)
                 else:
@@ -87,10 +87,10 @@ def write_video(
                         for encoded in aout.encode(frame):
                             out.mux(encoded)
 
-        if video_codec != "direct" and vout is not None:
+        if video_codec != "copy" and vout is not None:
             for packet in vout.encode(None):
                 out.mux(packet)
-        if audio_codec != "direct" and aout is not None:
+        if audio_codec != "copy" and aout is not None:
             for packet in aout.encode(None):
                 out.mux(packet)
 
@@ -108,7 +108,7 @@ def _add_video_stream(out, vin, video_codec, preset, crf):
     """Add the video stream, or return None when the source has no video."""
     if vin is None:
         return None
-    if video_codec == "direct":
+    if video_codec == "copy":
         return out.add_stream_from_template(template=vin, opaque=True)
     frame_rate = vin.average_rate or Fraction(1)
     candidates = VIDEO_ENCODERS[video_codec]
@@ -134,7 +134,7 @@ def _add_audio_stream(out, ain, audio_codec, audio_quality):
     """Add the audio stream, or return None when the source has no audio."""
     if ain is None:
         return None
-    if audio_codec == "direct":
+    if audio_codec == "copy":
         return out.add_stream_from_template(template=ain, opaque=True)
     sample_rate = ain.codec_context.sample_rate
     channels = ain.codec_context.channels
@@ -176,9 +176,9 @@ class ArkSD_SaveVideo(io.ComfyNode):
                 ),
                 io.Combo.Input(
                     "video_codec",
-                    options=["direct", "h264", "h265", "av1"],
-                    default="direct",
-                    tooltip="direct copies the video stream without re-encoding; h264 is the safe re-encode, h265 and av1 are smaller at the same quality but slower.",
+                    options=["copy", "h264", "h265", "av1"],
+                    default="copy",
+                    tooltip="copy keeps the video stream without re-encoding; h264 is the safe re-encode, h265 and av1 are smaller at the same quality but slower.",
                 ),
                 io.Combo.Input(
                     "preset",
@@ -196,7 +196,7 @@ class ArkSD_SaveVideo(io.ComfyNode):
                 io.DynamicCombo.Input(
                     "audio_codec",
                     options=[
-                        io.DynamicCombo.Option("direct", []),
+                        io.DynamicCombo.Option("copy", []),
                         io.DynamicCombo.Option("flac", []),
                         io.DynamicCombo.Option(
                             "mp3",
@@ -211,7 +211,7 @@ class ArkSD_SaveVideo(io.ComfyNode):
                         ),
                         io.DynamicCombo.Option("aac", []),
                     ],
-                    tooltip="direct copies the audio stream without re-encoding; flac is lossless, mp3 and aac are lossy. flac is saved at 16-bit.",
+                    tooltip="copy keeps the audio stream without re-encoding; flac is lossless, mp3 and aac are lossy. flac is saved at 16-bit.",
                 ),
             ],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],

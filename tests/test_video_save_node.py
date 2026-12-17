@@ -28,30 +28,30 @@ def test_schema_offers_the_spec_combos():
     schema = ArkSD_SaveVideo.define_schema()
     by_id = {entry.id: entry for entry in schema.inputs}
     assert by_id["container"].options == ["mp4", "mkv"]
-    assert by_id["video_codec"].options == ["direct", "h264", "h265", "av1"]
-    assert by_id["video_codec"].default == "direct"
+    assert by_id["video_codec"].options == ["copy", "h264", "h265", "av1"]
+    assert by_id["video_codec"].default == "copy"
     assert by_id["preset"].options == ["fastest", "fast", "medium", "slow", "slowest"]
     assert by_id["preset"].default == "medium"
     assert by_id["crf"].default == 23
 
 
-def test_audio_codec_defaults_to_direct_and_offers_it():
+def test_audio_codec_defaults_to_copy_and_offers_it():
     schema = ArkSD_SaveVideo.define_schema()
     by_id = {entry.id: entry for entry in schema.inputs}
     options = {option.key: option for option in by_id["audio_codec"].options}
-    assert list(options) == ["direct", "flac", "mp3", "aac"]
+    assert list(options) == ["copy", "flac", "mp3", "aac"]
     # A DynamicCombo has no `.default`; the first option is the default.
-    assert list(options)[0] == "direct"
-    assert options["direct"].inputs == []
+    assert list(options)[0] == "copy"
+    assert options["copy"].inputs == []
 
 
 def test_audio_quality_only_appears_for_mp3():
     schema = ArkSD_SaveVideo.define_schema()
     by_id = {entry.id: entry for entry in schema.inputs}
     options = {option.key: option for option in by_id["audio_codec"].options}
-    assert list(options) == ["direct", "flac", "mp3", "aac"]
+    assert list(options) == ["copy", "flac", "mp3", "aac"]
     assert options["mp3"].inputs, "mp3 must carry the quality input"
-    assert options["direct"].inputs == []
+    assert options["copy"].inputs == []
     assert options["flac"].inputs == []
     assert options["aac"].inputs == []
     quality = options["mp3"].inputs[0]
@@ -83,10 +83,10 @@ def test_execute_returns_the_input_video_and_writes_the_file(tmp_path, monkeypat
     monkeypatch.setattr("nodes.video_save.write_video", fake_write)
     video = FakeVideo()
     output = ArkSD_SaveVideo.execute(
-        video, "video/test", "mkv", "direct", "medium", 23, {"audio_codec": "direct"},
+        video, "video/test", "mkv", "copy", "medium", 23, {"audio_codec": "copy"},
     )
     assert output.args[0] is video
     assert calls["video"] is video
     assert calls["container"] == "mkv"
-    assert calls["audio_codec"] == "direct"
+    assert calls["audio_codec"] == "copy"
     assert (tmp_path / "video").is_dir()
