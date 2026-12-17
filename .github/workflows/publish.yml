@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build zip
         run: |
@@ -21,12 +21,12 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           mkdir -p build/comfyui-arksd
           git archive --format=tar HEAD | tar -x -C build/comfyui-arksd
-          rm -rf build/comfyui-arksd/tests build/comfyui-arksd/docs
+          rm -rf build/comfyui-arksd/tests build/comfyui-arksd/docs build/comfyui-arksd/.github
           rm -f build/comfyui-arksd/.gitignore build/comfyui-arksd/pytest.ini
-          7z a -tzip -mx7 "comfyui-arksd-${tag}.zip" build/comfyui-arksd
+          (cd build && 7z a -tzip -mx7 "${GITHUB_WORKSPACE}/comfyui-arksd-${tag}.zip" comfyui-arksd)
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: comfyui-arksd-*.zip
           generate_release_notes: true
