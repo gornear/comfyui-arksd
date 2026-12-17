@@ -48,3 +48,20 @@ def test_nvenc_encoder_options_use_vbr_cq():
 def test_av1_nvenc_encoder_options_match_h264_nvenc_shape():
     options = video_utils.video_encoder_options("av1_nvenc", 30, "fast")
     assert options == {"rc": "vbr", "cq": "30", "b:v": "0", "preset": "p3"}
+
+
+def test_h265_encoder_list_order():
+    from nodes.video_utils import H265_ENCODERS
+    assert H265_ENCODERS == ["hevc_nvenc", "libx265"]
+
+
+def test_hevc_nvenc_uses_vbr_constant_quality():
+    from nodes.video_utils import video_encoder_options
+    options = video_encoder_options("hevc_nvenc", 23, "medium")
+    assert options == {"rc": "vbr", "cq": "23", "b:v": "0", "preset": "p4"}
+
+
+def test_libx265_uses_crf_and_preset():
+    from nodes.video_utils import video_encoder_options
+    options = video_encoder_options("libx265", 23, "slow")
+    assert options == {"crf": "23", "preset": "slow"}

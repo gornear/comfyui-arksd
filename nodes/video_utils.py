@@ -24,6 +24,7 @@ SEEK_BACK_SECONDS = 3
 # Hardware encoders come first so a machine with NVENC uses it without asking.
 # The list is also the fallback order when one of them cannot be opened.
 H264_ENCODERS = ["h264_nvenc", "libx264"]
+H265_ENCODERS = ["hevc_nvenc", "libx265"]
 AV1_ENCODERS = ["av1_nvenc", "libsvtav1"]
 
 # The node exposes these five names for both encoders. x264 has nine steps but
