@@ -1,0 +1,32 @@
+name: Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build zip
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          mkdir -p build/comfyui-arksd
+          git archive --format=tar HEAD | tar -x -C build/comfyui-arksd
+          rm -rf build/comfyui-arksd/tests build/comfyui-arksd/docs
+          rm -f build/comfyui-arksd/.gitignore build/comfyui-arksd/pytest.ini
+          7z a -tzip -mx7 "comfyui-arksd-${tag}.zip" build/comfyui-arksd
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: comfyui-arksd-*.zip
+          generate_release_notes: true
