@@ -151,3 +151,39 @@ def test_direct_and_reencode_combinations(tmp_path, video_codec, audio_codec, ex
     )
     assert out_path.stat().st_size > 0
     assert _stream_codecs(out_path) == expected
+
+
+def test_h265_reencode_writes_hevc(tmp_path):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path)
+    out_path = tmp_path / "out.mp4"
+    video_save.write_video(
+        str(out_path),
+        VideoFromFile(str(source)),
+        container="mp4",
+        video_codec="h265",
+        preset="fastest",
+        crf=23,
+        audio_codec="direct",
+        audio_quality="V0",
+    )
+    assert _stream_codecs(out_path) == [("video", "hevc"), ("audio", "aac")]
+
+
+def test_direct_without_audio_writes_video_only(tmp_path):
+    from comfy_api.latest._input_impl.video_types import VideoFromFile
+
+    source = _source_file(tmp_path, audio=False)
+    out_path = tmp_path / "out.mp4"
+    video_save.write_video(
+        str(out_path),
+        VideoFromFile(str(source)),
+        container="mp4",
+        video_codec="direct",
+        preset="fastest",
+        crf=23,
+        audio_codec="direct",
+        audio_quality="V0",
+    )
+    assert _stream_codecs(out_path) == [("video", "h264")]
