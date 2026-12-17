@@ -1,5 +1,7 @@
 """Encoder probing and preset mapping for the save-video node."""
 
+from fractions import Fraction
+
 from nodes import video_utils
 
 
@@ -23,11 +25,15 @@ def test_preset_tables_map_to_the_spec_values():
 
 
 def test_pick_video_encoder_returns_first_available():
-    assert video_utils.pick_video_encoder(["libx264"]) == "libx264"
+    assert video_utils.pick_video_encoder(
+        ["libx264"], 64, 64, Fraction(10, 1), lambda name: {"crf": "23", "preset": "medium"}
+    ) == "libx264"
 
 
 def test_pick_video_encoder_returns_none_when_nothing_is_available():
-    assert video_utils.pick_video_encoder(["definitely_not_an_encoder"]) is None
+    assert video_utils.pick_video_encoder(
+        ["definitely_not_an_encoder"], 64, 64, Fraction(10, 1), lambda name: {}
+    ) is None
 
 
 def test_software_encoder_options_use_crf_and_preset_name():
@@ -65,3 +71,45 @@ def test_libx265_uses_crf_and_preset():
     from nodes.video_utils import video_encoder_options
     options = video_encoder_options("libx265", 23, "slow")
     assert options == {"crf": "23", "preset": "slow"}
+
+
+def test_pick_video_encoder_skips_a_codec_that_cannot_open(monkeypatch):
+    import av
+    from nodes import video_utils
+
+    real_create = av.CodecContext.create
+
+    class FakeContext:
+        def __init__(self):
+            self.width = self.height = self.pix_fmt = self.framerate = self.options = None
+
+        def open(self):
+            raise av.FFmpegError(22, "Invalid argument")
+
+    def fake_create(codec):
+        if codec.name == "h264_nvenc":
+            return FakeContext()
+        return real_create(codec)
+
+    monkeypatch.setattr(av.CodecContext, "create", staticmethod(fake_create))
+    picked = video_utils.pick_video_encoder(
+        ["h264_nvenc", "libx264"], 64, 64, Fraction(10, 1), lambda name: {"crf": "23", "preset": "medium"}
+    )
+    assert picked == "libx264"
+
+
+def test_pick_video_encoder_returns_none_when_nothing_opens(monkeypatch):
+    import av
+    from nodes import video_utils
+
+    class FakeContext:
+        def __init__(self):
+            self.width = self.height = self.pix_fmt = self.framerate = self.options = None
+
+        def open(self):
+            raise av.FFmpegError(22, "Invalid argument")
+
+    monkeypatch.setattr(av.CodecContext, "create", staticmethod(lambda codec: FakeContext()))
+    assert video_utils.pick_video_encoder(
+        ["h264_nvenc", "libx264"], 64, 64, Fraction(10, 1), lambda name: {}
+    ) is None

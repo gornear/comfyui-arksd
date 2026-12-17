@@ -60,11 +60,23 @@ SVT_AV1_PRESET = {
 }
 
 
-def pick_video_encoder(candidates: list[str]) -> str | None:
-    """Return the first of ``candidates`` this build can encode with."""
+def pick_video_encoder(candidates, width, height, frame_rate, options_for):
+    """Return the first of ``candidates`` this build can encode with.
+
+    A codec that merely exists is not enough: nvenc needs geometry and
+    libsvtav1 needs a frame rate before it will open, so the probe sets the
+    same parameters the real encode path uses.
+    """
     for name in candidates:
         try:
-            av.codec.Codec(name, "w")
+            codec = av.codec.Codec(name, "w")
+            context = av.CodecContext.create(codec)
+            context.width = width
+            context.height = height
+            context.pix_fmt = "yuv420p"
+            context.framerate = frame_rate
+            context.options = options_for(name)
+            context.open()
         except (av.FFmpegError, ValueError):
             continue
         return name
