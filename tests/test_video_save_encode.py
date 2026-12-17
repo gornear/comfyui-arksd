@@ -187,3 +187,53 @@ def test_direct_without_audio_writes_video_only(tmp_path):
         audio_quality="V0",
     )
     assert _stream_codecs(out_path) == [("video", "h264")]
+
+
+def test_source_without_frame_rate_still_reencodes(tmp_path):
+    """A source stream that reports no frame rate must not crash the re-encode path."""
+    from nodes import video_save
+
+    class FakeCodecContext:
+        width = 64
+        height = 64
+
+    class FakeStream:
+        codec_context = FakeCodecContext()
+        average_rate = None
+
+    class FakeOut:
+        def add_stream(self, encoder, rate):
+            assert rate is not None, "a missing frame rate must fall back to a value"
+            return FakeStream()
+
+    stream = video_save._add_video_stream(FakeOut(), FakeStream(), "h264", "fastest", 23)
+    assert stream is not None
+
+
+def test_last_audio_stream_skips_undecodable_streams():
+    """A stream FFmpeg has no decoder for has no codec context and must be skipped."""
+    from nodes import video_save
+
+    class FakeStream:
+        def __init__(self, codec_context):
+            self.codec_context = codec_context
+
+    class FakeStreams:
+        audio = [FakeStream(object()), FakeStream(None)]
+
+    class FakeSrc:
+        streams = FakeStreams()
+
+    assert video_save._last_audio_stream(FakeSrc()) is FakeStreams.audio[0]
+
+
+def test_last_audio_stream_returns_none_without_audio():
+    from nodes import video_save
+
+    class FakeStreams:
+        audio = []
+
+    class FakeSrc:
+        streams = FakeStreams()
+
+    assert video_save._last_audio_stream(FakeSrc()) is None

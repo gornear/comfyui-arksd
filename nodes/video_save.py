@@ -96,8 +96,12 @@ def write_video(
 
 
 def _last_audio_stream(src):
-    """Return the last audio stream, or None when the source has none."""
-    return src.streams.audio[-1] if src.streams.audio else None
+    """Return the last decodable audio stream, or None when there is none.
+
+    Streams FFmpeg has no decoder for have no codec context; decoding their
+    packets crashes the process, so they are skipped.
+    """
+    return next((s for s in reversed(src.streams.audio) if s.codec_context is not None), None)
 
 
 def _add_video_stream(out, vin, video_codec, preset, crf):
@@ -106,18 +110,19 @@ def _add_video_stream(out, vin, video_codec, preset, crf):
         return None
     if video_codec == "direct":
         return out.add_stream_from_template(template=vin, opaque=True)
+    frame_rate = vin.average_rate or Fraction(1)
     candidates = VIDEO_ENCODERS[video_codec]
     encoder = pick_video_encoder(
         candidates,
         vin.codec_context.width,
         vin.codec_context.height,
-        vin.average_rate,
+        frame_rate,
         lambda name: video_encoder_options(name, crf, preset),
     )
     if encoder is None:
         encoder = candidates[-1]
         LOGGER.info("[ArkSD] no hardware encoder available, saving with %s", encoder)
-    stream = out.add_stream(encoder, rate=vin.average_rate)
+    stream = out.add_stream(encoder, rate=frame_rate)
     stream.width = vin.codec_context.width
     stream.height = vin.codec_context.height
     stream.pix_fmt = "yuv420p"
