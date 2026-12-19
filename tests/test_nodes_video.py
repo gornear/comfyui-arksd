@@ -271,3 +271,25 @@ def test_normalize_images_uses_given_label_prefix(monkeypatch):
     )
     nodes_video._normalize_images([object()], "first_frame")
     assert labels == ["first_frame_0"]
+
+
+def test_seedance_26_spec():
+    spec = MODELS["seedance_2_6"]
+    assert spec.model_id == "doubao-seedance-2-6-261215"
+    assert spec.resolutions == ["720p", "1080p", "4k"]
+    assert spec.default_resolution == "720p"
+    assert spec.duration_min == 4
+    assert spec.duration_max == 30
+    assert spec.duration_default == 5
+    assert spec.max_images == 30
+    assert spec.max_videos == 10
+    assert spec.max_audios == 10
+    assert spec.supports_output_format is True
+    assert spec.supports_draft is False
+    assert spec.supports_task_type is True
+    assert spec.supports_web_search is True
+
+
+def test_all_models_support_web_search():
+    for key, spec in MODELS.items():
+        assert spec.supports_web_search is True, key

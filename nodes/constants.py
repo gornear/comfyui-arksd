@@ -24,6 +24,7 @@ class ModelSpec:
     supports_output_format: bool
     supports_draft: bool
     supports_task_type: bool
+    supports_web_search: bool
 
 
 MODELS: dict[str, ModelSpec] = {
@@ -40,6 +41,7 @@ MODELS: dict[str, ModelSpec] = {
         supports_output_format=True,
         supports_draft=True,
         supports_task_type=True,
+        supports_web_search=True,
     ),
     "seedance_2_5_flash": ModelSpec(
         model_id="doubao-seedance-2-5-flash-261115",
@@ -54,6 +56,22 @@ MODELS: dict[str, ModelSpec] = {
         supports_output_format=True,
         supports_draft=False,
         supports_task_type=False,
+        supports_web_search=True,
+    ),
+    "seedance_2_6": ModelSpec(
+        model_id="doubao-seedance-2-6-261215",
+        resolutions=["720p", "1080p", "4k"],
+        default_resolution="720p",
+        duration_min=4,
+        duration_max=30,
+        duration_default=5,
+        max_images=30,
+        max_videos=10,
+        max_audios=10,
+        supports_output_format=True,
+        supports_draft=False,
+        supports_task_type=True,
+        supports_web_search=True,
     ),
     "seedance_2_0": ModelSpec(
         model_id="doubao-seedance-2-0-260128",
@@ -68,6 +86,7 @@ MODELS: dict[str, ModelSpec] = {
         supports_output_format=False,
         supports_draft=False,
         supports_task_type=False,
+        supports_web_search=True,
     ),
     "seedance_2_0_fast": ModelSpec(
         model_id="doubao-seedance-2-0-fast-260128",
@@ -82,6 +101,7 @@ MODELS: dict[str, ModelSpec] = {
         supports_output_format=False,
         supports_draft=False,
         supports_task_type=False,
+        supports_web_search=True,
     ),
     "seedance_2_0_mini": ModelSpec(
         model_id="doubao-seedance-2-0-mini-260615",
@@ -96,6 +116,7 @@ MODELS: dict[str, ModelSpec] = {
         supports_output_format=False,
         supports_draft=False,
         supports_task_type=False,
+        supports_web_search=True,
     ),
 }
 
