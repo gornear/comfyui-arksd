@@ -701,6 +701,96 @@ class ArkSDSeedance25Flash(io.ComfyNode):
         return await _run(MODELS["seedance_2_5_flash"], _collect_kwargs(kwargs))
 
 
+class ArkSDSeedance26(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        spec = MODELS["seedance_2_6"]
+        return io.Schema(
+            node_id="ArkSD_Seedance26",
+            display_name="ArkSD Seedance 2.6",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seedance 2.6 video generation. Up to 30 images, 10 videos "
+                "and 10 audio references, 720p/1080p/4k output, video edit/extend, "
+                "and web search. No 480p and no draft mode."
+            ),
+            inputs=[
+                *_common_inputs(spec),
+                io.Combo.Input(
+                    "output_format",
+                    options=OUTPUT_FORMATS,
+                    default="mp4",
+                    tooltip="mp4 for compatibility, mov for high color fidelity post work.",
+                ),
+                io.Combo.Input(
+                    "omni_reference_task_type",
+                    options=TASK_TYPES,
+                    default="auto",
+                    tooltip=(
+                        "Sub-task type for omni-reference generation. Only sent when a "
+                        "reference image, video or audio is connected. 'auto' lets Ark "
+                        "decide. Text-to-video and first-frame generation never send it."
+                    ),
+                ),
+            ],
+            outputs=_outputs(),
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        return await _run(MODELS["seedance_2_6"], _collect_kwargs(kwargs))
+
+
+class ArkSDSeedance26Frames(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        spec = MODELS["seedance_2_6"]
+        return io.Schema(
+            node_id="ArkSD_Seedance26Frames",
+            display_name="ArkSD Seedance 2.6 Frames",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seedance 2.6 first-frame and first/last-frame video "
+                "generation. Ark treats frame generation and omni-reference "
+                "generation as mutually exclusive, so this node has no reference "
+                "inputs and fixes ratio to adaptive. Leave both frames empty for "
+                "text-to-video."
+            ),
+            inputs=[
+                *_base_inputs(spec),
+                io.MultiType.Input(
+                    "first_frame",
+                    [io.Image, io.String],
+                    optional=True,
+                    tooltip="First frame: a ComfyUI IMAGE or an asset:// / URL string.",
+                ),
+                io.MultiType.Input(
+                    "last_frame",
+                    [io.Image, io.String],
+                    optional=True,
+                    tooltip="Last frame: a ComfyUI IMAGE or an asset:// / URL string.",
+                ),
+                io.Combo.Input(
+                    "output_format",
+                    options=OUTPUT_FORMATS,
+                    default="mp4",
+                    tooltip="mp4 for compatibility, mov for high color fidelity post work.",
+                ),
+            ],
+            outputs=_outputs(),
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        spec = MODELS["seedance_2_6"]
+        params = {**kwargs, "images": [], "videos": [], "audios": []}
+        for role in ("first_frame", "last_frame"):
+            value = kwargs.get(role)
+            params[role] = _normalize_images([value], role)[0] if value is not None else None
+        body = build_frames_body(spec, params)
+        return await _submit_and_collect(spec, params, body)
+
+
 class ArkSDSeedance20(io.ComfyNode):
     @classmethod
     def define_schema(cls):

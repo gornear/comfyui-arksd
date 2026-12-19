@@ -326,3 +326,42 @@ def test_web_search_input_defaults_off():
     schema = nodes_video.ArkSDSeedance25.define_schema()
     by_id = {i.id: i for i in schema.inputs}
     assert by_id["web_search"].default is False
+
+
+def test_seedance_26_node_schema():
+    schema = nodes_video.ArkSDSeedance26.define_schema()
+    by_id = {i.id: i for i in schema.inputs}
+    assert by_id["resolution"].options == ["720p", "1080p", "4k"]
+    assert "draft" not in by_id
+    assert "web_search" in by_id
+    assert "output_format" in by_id
+    assert "omni_reference_task_type" in by_id
+
+
+def test_seedance_26_frames_node_schema():
+    schema = nodes_video.ArkSDSeedance26Frames.define_schema()
+    by_id = {i.id: i for i in schema.inputs}
+    assert by_id["resolution"].options == ["720p", "1080p", "4k"]
+    assert "draft" not in by_id
+    assert "web_search" in by_id
+    assert "first_frame" in by_id
+    assert "last_frame" in by_id
+    assert "reference_images" not in by_id
+
+
+def test_seedance_26_nodes_registered():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "arksd_package", root / "__init__.py", submodule_search_locations=[str(root)]
+    )
+    package = importlib.util.module_from_spec(spec)
+    sys.modules["arksd_package"] = package
+    spec.loader.exec_module(package)
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_Seedance26"].__name__ == nodes_video.ArkSDSeedance26.__name__
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_Seedance26Frames"].__name__ == nodes_video.ArkSDSeedance26Frames.__name__
+    assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Seedance26"] == "ArkSD Seedance 2.6"
+    assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Seedance26Frames"] == "ArkSD Seedance 2.6 Frames"
