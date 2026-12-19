@@ -293,3 +293,36 @@ def test_seedance_26_spec():
 def test_all_models_support_web_search():
     for key, spec in MODELS.items():
         assert spec.supports_web_search is True, key
+
+
+def test_build_body_sends_web_search_tool():
+    body = nodes_video.build_body(MODELS["seedance_2_5"], {
+        "prompt": "a cat", "resolution": "720p", "ratio": "adaptive",
+        "duration": 5, "seed": -1, "watermark": False, "generate_audio": True,
+        "images": [], "videos": [], "audios": [], "web_search": True,
+    })
+    assert body["tools"] == [{"type": "web_search"}]
+
+
+def test_build_body_omits_web_search_by_default():
+    body = nodes_video.build_body(MODELS["seedance_2_5"], {
+        "prompt": "a cat", "resolution": "720p", "ratio": "adaptive",
+        "duration": 5, "seed": -1, "watermark": False, "generate_audio": True,
+        "images": [], "videos": [], "audios": [],
+    })
+    assert "tools" not in body
+
+
+def test_build_frames_body_sends_web_search_tool():
+    body = nodes_video.build_frames_body(MODELS["seedance_2_6"], {
+        "prompt": "a cat", "resolution": "720p", "duration": 5, "seed": -1,
+        "watermark": False, "generate_audio": True, "web_search": True,
+        "first_frame": None, "last_frame": None,
+    })
+    assert body["tools"] == [{"type": "web_search"}]
+
+
+def test_web_search_input_defaults_off():
+    schema = nodes_video.ArkSDSeedance25.define_schema()
+    by_id = {i.id: i for i in schema.inputs}
+    assert by_id["web_search"].default is False

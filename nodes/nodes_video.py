@@ -280,6 +280,8 @@ def build_body(spec, params: dict) -> dict:
         body["priority"] = int(params["priority"])
     if params.get("execution_expires_after") is not None:
         body["execution_expires_after"] = int(params["execution_expires_after"])
+    if spec.supports_web_search and params.get("web_search"):
+        body["tools"] = [{"type": "web_search"}]
 
     if spec.supports_draft and params.get("draft"):
         # Ark rejects any other resolution while draft mode is on.
@@ -321,6 +323,8 @@ def build_frames_body(spec, params: dict) -> dict:
         body["priority"] = int(params["priority"])
     if params.get("execution_expires_after") is not None:
         body["execution_expires_after"] = int(params["execution_expires_after"])
+    if spec.supports_web_search and params.get("web_search"):
+        body["tools"] = [{"type": "web_search"}]
 
     if spec.supports_draft and params.get("draft"):
         # Ark rejects any other resolution while draft mode is on.
@@ -469,6 +473,21 @@ def _base_inputs(spec) -> list:
                 "Return the task id immediately instead of waiting. Use "
                 "ArkSD Query Task later to fetch the video."
             ),
+        ),
+        *(
+            [
+                io.Boolean.Input(
+                    "web_search",
+                    default=False,
+                    optional=True,
+                    tooltip=(
+                        "Let the model search the web for time-sensitive content "
+                        "(products, weather, news) before generating. Adds latency."
+                    ),
+                )
+            ]
+            if spec.supports_web_search
+            else []
         ),
     ]
 
