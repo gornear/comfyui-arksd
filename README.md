@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文说明
 
-用于 **火山方舟（Volcengine Ark）** 的 ComfyUI 节点：**Seedance 2.5(flash)/2.x**
+用于 **火山方舟（Volcengine Ark）** 的 ComfyUI 节点：**Seedance 2.6(flash)/2.x**
 视频生成，以及 **Seed Audio 1.5** 音频生成。
 
 通过 HTTP 直接调用方舟 API。视频走异步任务接口，支持把方舟**素材**

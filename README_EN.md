@@ -2,7 +2,7 @@
 
 English | [中文说明](README.md)
 
-ComfyUI nodes for **Volcengine Ark (火山方舟)**: **Seedance 2.5(flash)/2.x** video
+ComfyUI nodes for **Volcengine Ark (火山方舟)**: **Seedance 2.6(flash)/2.x** video
 generation and **Seed Audio 1.5** audio generation.
 
 Calls the Ark API directly over HTTP. Video uses the async task API and
