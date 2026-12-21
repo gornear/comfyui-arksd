@@ -85,6 +85,36 @@ def test_non_blocking_also_blocks_last_frame():
     assert isinstance(result.args[3], ExecutionBlocker)
 
 
+def test_timeout_blocks_video_and_keeps_task_id():
+    """A wait that times out while the task runs must not fail the workflow."""
+    params = {
+        "api_key_name": "A",
+        "prompt": "x",
+        "resolution": "480p",
+        "ratio": "adaptive",
+        "duration": 5,
+        "seed": -1,
+        "watermark": False,
+        "generate_audio": True,
+        "images": [],
+        "videos": [],
+        "audios": [],
+        "timeout": 60,
+        "poll_interval": 1.0,
+        "non_blocking": False,
+        "return_last_frame": False,
+    }
+    with patch.object(config, "get_api_key", return_value="k"), patch.object(
+        client, "create_task", return_value="cgt-1"
+    ), patch.object(client, "wait_for_task", return_value={"status": "running"}):
+        result = asyncio.run(nodes_video._run(MODELS["seedance_2_0_mini"], params))
+    assert isinstance(result.args[0], ExecutionBlocker)
+    assert result.args[1] == -1  # seed unknown
+    assert result.args[2] == "cgt-1"  # task id still usable downstream
+    assert isinstance(result.args[3], ExecutionBlocker)
+    assert "ArkSD Task List" in result.args[0].message
+
+
 def test_draft_non_blocking_blocks_video():
     from nodes import nodes_draft
 

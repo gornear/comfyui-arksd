@@ -217,6 +217,11 @@ def _decode_last_frame(data: bytes):
     return torch.from_numpy(array)[None, ...]
 
 
+def _blocked_video(reason: str) -> ExecutionBlocker:
+    """Return a blocker for the video output when no video is available."""
+    return ExecutionBlocker(reason)
+
+
 def _blocked_last_frame(reason: str) -> ExecutionBlocker:
     """Return a blocker for the last_frame output.
 
@@ -373,6 +378,23 @@ async def _submit_and_collect(spec, params: dict, body: dict) -> io.NodeOutput:
         timeout=float(params.get("timeout") or DEFAULT_TIMEOUT),
         poll_interval=float(params.get("poll_interval") or DEFAULT_POLL_INTERVAL),
     )
+    if task.get("status") != "succeeded":
+        # The wait timed out while the task was still running. Do not fail the
+        # workflow: return the task id so the user can check it later in the
+        # ArkSD Task List.
+        status = task.get("status") or "running"
+        reason = (
+            f"Timed out after {int(float(params.get('timeout') or DEFAULT_TIMEOUT))}s; "
+            f"the video is not ready yet (task status: {status}). "
+            f"Open the ArkSD Task List and refresh later to check the result."
+        )
+        LOGGER.info("[ArkSD] task %s still %s at timeout; returning task id", task_id, status)
+        return io.NodeOutput(
+            _blocked_video(reason),
+            -1,
+            task_id,
+            _blocked_last_frame(reason),
+        )
     video_url = (task.get("content") or {}).get("video_url")
     if not video_url:
         raise client.ArkError("MissingVideo", f"Task {task_id} succeeded without a video_url")

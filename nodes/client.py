@@ -10,6 +10,7 @@ Auth is an API key sent as ``Authorization: Bearer <key>``.
 
 import asyncio
 import logging
+import time
 
 import httpx
 
@@ -193,16 +194,17 @@ async def wait_for_task(
 ) -> dict:
     """Poll a task until it reaches a terminal state.
 
-    Raises ``ArkError`` on failure, expiry, or timeout. A poll that fails with
-    a transient error is retried up to ``MAX_POLL_RETRIES`` consecutive times
-    before the wait gives up, so a single network or server hiccup does not
-    abort the whole generation. If ComfyUI's Cancel button is pressed while
-    waiting, the remote task is cancelled and the interrupt is re-raised so
-    ComfyUI can unwind normally.
+    Raises ``ArkError`` on failure or expiry. A poll that fails with a transient
+    error is retried up to ``MAX_POLL_RETRIES`` consecutive times before the wait
+    gives up, so a single network or server hiccup does not abort the whole
+    generation. A task still running at the timeout is not an error: the running
+    task is returned so the caller can hand its id to the user. If ComfyUI's
+    Cancel button is pressed while waiting, the remote task is cancelled and the
+    interrupt is re-raised so ComfyUI can unwind normally.
     """
     import comfy.model_management as model_management
 
-    elapsed = 0.0
+    start = time.monotonic()
     failures = 0
     while True:
         model_management.throw_exception_if_processing_interrupted()
@@ -224,7 +226,6 @@ async def wait_for_task(
             except asyncio.CancelledError:
                 await _cancel_quietly(api_key, task_id)
                 raise
-            elapsed += poll_interval
             continue
         failures = 0
         status = task.get("status")
@@ -236,13 +237,17 @@ async def wait_for_task(
                 str(error.get("code") or status),
                 str(error.get("message") or f"Task {task_id} ended with status {status}"),
             )
+        elapsed = time.monotonic() - start
         if elapsed >= timeout:
-            raise ArkError(
-                "Timeout",
-                f"Task {task_id} did not finish within {int(timeout)}s "
-                f"(last status: {status}). The task may still be running; "
-                f"query it later with ArkSD Query Task.",
+            # The task is still running, not failed. Return it so the caller can
+            # hand the task id to the user instead of failing the workflow.
+            LOGGER.info(
+                "[ArkSD] task %s still %s after %ds; returning without waiting further",
+                task_id,
+                status,
+                int(elapsed),
             )
+            return task
         LOGGER.info(
             "[ArkSD] task %s status=%s elapsed=%ds/%ds",
             task_id,
@@ -255,7 +260,6 @@ async def wait_for_task(
         except asyncio.CancelledError:
             await _cancel_quietly(api_key, task_id)
             raise
-        elapsed += poll_interval
 
 
 async def _cancel_quietly(api_key: str, task_id: str) -> None:

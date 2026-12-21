@@ -107,6 +107,17 @@ class ArkSDQueryTask(io.ComfyNode):
                 poll_interval=float(kwargs.get("poll_interval") or DEFAULT_POLL_INTERVAL),
             )
 
+        if task.get("status") != "succeeded":
+            # Query Task is the blocking path: a task still running at the
+            # timeout is reported as a timeout, not silently returned.
+            raise client.ArkError(
+                "Timeout",
+                f"Task {task_id} did not finish within "
+                f"{int(float(kwargs.get('timeout') or DEFAULT_TIMEOUT))}s "
+                f"(last status: {task.get('status')}). The task may still be "
+                f"running; query it later with ArkSD Query Task.",
+            )
+
         video_url = (task.get("content") or {}).get("video_url")
         if not video_url:
             raise client.ArkError("MissingVideo", f"Task {task_id} has no video_url")

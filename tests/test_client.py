@@ -106,3 +106,35 @@ def test_wait_for_task_retry_counter_resets_after_success(monkeypatch):
     task = _run_wait(monkeypatch, flaky, timeout=60, poll_interval=1.0)
     assert task["status"] == "succeeded"
     assert calls["n"] == 6
+
+
+def test_wait_for_task_returns_running_task_at_timeout(monkeypatch):
+    """A task still running at the timeout is not an error."""
+    from nodes import client
+
+    async def still_running(api_key, task_id):
+        return {"status": "running"}
+
+    task = _run_wait(monkeypatch, still_running, timeout=3, poll_interval=1.0)
+    assert task["status"] == "running"
+
+
+def test_wait_for_task_timeout_uses_wall_clock(monkeypatch):
+    """Elapsed time is measured, not summed from poll intervals."""
+    from nodes import client
+
+    clock = {"now": 0.0}
+
+    def fake_monotonic():
+        return clock["now"]
+
+    async def still_running(api_key, task_id):
+        # Each poll advances the wall clock by 10s.
+        clock["now"] += 10.0
+        return {"status": "running"}
+
+    monkeypatch.setattr(client.time, "monotonic", fake_monotonic)
+    task = _run_wait(monkeypatch, still_running, timeout=25, poll_interval=1.0)
+    assert task["status"] == "running"
+    # 10s per poll: the third poll crosses the 25s timeout.
+    assert clock["now"] == 30.0
