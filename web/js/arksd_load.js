@@ -345,6 +345,10 @@ function attach(node, config) {
 		}
 	}
 
+	// The official `r` shortcut refreshes node definitions and combo values, but
+	// this picker owns its own file list, so expose refresh for that hook.
+	node.arksdLoadRefresh = () => picker.refresh();
+
 	const originalOnRemoved = node.onRemoved;
 	node.onRemoved = function () {
 		const result = originalOnRemoved?.apply(this, arguments);
@@ -364,5 +368,12 @@ app.registerExtension({
 			attach(this, config);
 			return result;
 		};
+	},
+	// The `r` shortcut calls app.refreshComboInNodes(), which only updates
+	// combo widget values. Re-fetch the picker lists so the shortcut works here.
+	refreshComboInNodes() {
+		for (const node of app.graph?.nodes ?? []) {
+			if (NODES[node.type]) node.arksdLoadRefresh?.();
+		}
 	},
 });
