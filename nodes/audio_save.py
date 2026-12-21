@@ -2,7 +2,7 @@
 
 ``ArkSD_SaveSubtitle`` writes SRT or JSONL subtitle text to disk, detecting the
 format from the content when asked to. ``ArkSD_SaveAudio`` writes one or more
-ComfyUI AUDIO tracks as mp3, flac, or ogg_opus, reusing ComfyUI's ``av``-based
+ComfyUI AUDIO tracks as mp3, flac, wav, or ogg_opus, reusing ComfyUI's ``av``-based
 encoder.
 """
 
@@ -72,6 +72,8 @@ def _encode_audio(waveform, sample_rate: int, file_format: str, quality: str) ->
         container_format, codec = "ogg", "libopus"
     elif file_format == "mp3":
         container_format, codec = "mp3", "libmp3lame"
+    elif file_format == "wav":
+        container_format, codec = "wav", "pcm_s16le"
     else:
         container_format, codec = "flac", "flac"
 
@@ -151,7 +153,7 @@ class ArkSD_SaveAudio(io.ComfyNode):
             display_name="ArkSD Save Audio",
             category="api node/ArkSD",
             description=(
-                "Save one or more audio tracks as mp3, flac, or ogg_opus. "
+                "Save one or more audio tracks as mp3, flac, wav, or ogg_opus. "
                 "Accepts a list, so every track from ArkSD Audio Separate is "
                 "written in one run; separated tracks get a '-<type>' filename "
                 "suffix."
@@ -169,12 +171,13 @@ class ArkSD_SaveAudio(io.ComfyNode):
                             [io.Combo.Input("quality", options=MP3_QUALITIES, default="V0")],
                         ),
                         io.DynamicCombo.Option("flac", []),
+                        io.DynamicCombo.Option("wav", []),
                         io.DynamicCombo.Option(
                             "ogg_opus",
                             [io.Combo.Input("quality", options=OPUS_QUALITIES, default="128k")],
                         ),
                     ],
-                    tooltip="flac is lossless and has no quality setting.",
+                    tooltip="flac and wav are lossless and have no quality setting.",
                 ),
                 io.Combo.Input("output_dir", options=OUTPUT_DIRS, default="output"),
             ],

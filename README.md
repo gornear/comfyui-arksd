@@ -26,7 +26,7 @@
 - **ArkSD Save Video**：保存时视频/音频可各自选 **copy（默认，直出）/ h264 / h265 / av1** 与 **copy（默认，直出）/ flac / mp3 / aac**，容器 mp4 或 mkv —— 专治 Resolve 不认 aac 的问题
 - **Seedance 2.6**、**2.5**、**2.5 Flash**、**2.0**、**2.0 Fast**、**2.0 Mini** 各自独立的节点
 - **Seed Audio 1.5** 音频生成：**文生音频**、**多模态参考生音频**（音频 / 图片 / 视频参考）、**音频分轨**（最多 6 条音轨）、**视频翻配**（30 语种，自动翻译或按字幕配音）
-- 音频节点可输出字幕（SRT / JSONL），并配 **ArkSD Save Audio**（mp3 / flac / ogg_opus）与 **ArkSD Save Subtitle** 落盘
+- 音频节点可输出字幕（SRT / JSONL），并配 **ArkSD Save Audio**（mp3 / flac / wav / ogg_opus）与 **ArkSD Save Subtitle** 落盘
 - 参考素材支持**素材 ID**、公网 URL，或 ComfyUI 本地图片
 - Seedance 2.5 的**样片模式**：先出一段便宜的 480p 预览，再生成 1080p 成片
 - 阻塞（等待出片）与非阻塞（立即返回任务 ID）两种模式
@@ -126,7 +126,7 @@ git pull
 | **ArkSD Audio** | Seed Audio 1.5 文生音频 / 多模态参考生音频，输出单条音频 |
 | **ArkSD Audio Separate** | Seed Audio 1.5 音频分轨，输出最多 6 条音轨（列表） |
 | **ArkSD Audio Dub** | Seed Audio 1.5 视频翻配，输出音频、可选视频与字幕 |
-| **ArkSD Save Audio** | 保存音频为 mp3 / flac / ogg_opus，支持列表 |
+| **ArkSD Save Audio** | 保存音频为 mp3 / flac / wav / ogg_opus，支持列表 |
 | **ArkSD Save Subtitle** | 保存字幕为 srt / jsonl，自动识别格式 |
 | **ArkSD Load Image** | 从任意文件夹加载图片，下拉带缩略图 |
 | **ArkSD Load Audio** | 从任意文件夹加载音频，下拉带图标、选中可试听 |
@@ -233,8 +233,9 @@ Seedance 2.6、2.5 系列和 2.0 系列都支持**联网搜索工具**。节点�
 ### ArkSD Save Audio
 
 - 接受 `AUDIO` **列表**，一次写入全部音轨。
-- 格式可选 `mp3` / `flac` / `ogg_opus`，默认 `mp3` + `V0`。`quality` 随格式
-  联动：`flac` 无损无此参数，`mp3` 与 `ogg_opus` 各自只显示有效档位。
+- 格式可选 `mp3` / `flac` / `wav` / `ogg_opus`，默认 `mp3` + `V0`。`quality` 随格式
+  联动：`flac` 与 `wav` 无损无此参数，`mp3` 与 `ogg_opus` 各自只显示有效档位。
+- `wav` 为 16-bit PCM，无损。
 - 分轨音轨的文件名带类型尾注，例如 `audio/ComfyUI-sfx_00001.mp3`。
 - `ogg_opus` 会自动重采样到 48000 Hz。
 

@@ -29,7 +29,7 @@ reference-to-audio, audio separation, and video dubbing**.
 - **ArkSD Save Video**: pick the audio codec when saving — **flac (default, 16-bit lossless)**, **mp3**, or **aac** — in an mp4 or mkv container. Built for Resolve users whose editor will not open an aac track.
 - Seedance **2.6**, **2.5**, **2.5 Flash**, **2.0**, **2.0 Fast**, and **2.0 Mini** as separate nodes
 - **Seed Audio 1.5** generation: **text-to-audio**, **multimodal reference-to-audio** (audio / image / video references), **audio separation** (up to 6 tracks), and **video dubbing** (30 languages, auto-translate or dub to a subtitle file)
-- Audio nodes return subtitles (SRT / JSONL) and pair with **ArkSD Save Audio** (mp3 / flac / ogg_opus) and **ArkSD Save Subtitle** to write them to disk
+- Audio nodes return subtitles (SRT / JSONL) and pair with **ArkSD Save Audio** (mp3 / flac / wav / ogg_opus) and **ArkSD Save Subtitle** to write them to disk
 - Reference input by **asset id**, public URL, or a local ComfyUI image
 - **Draft mode** for Seedance 2.5: a cheap 480p preview, then a 1080p final
 - Blocking (wait for the video) and non-blocking (return the task id) modes
@@ -133,7 +133,7 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Audio** | Seed Audio 1.5 text-to-audio / reference-to-audio; one audio track |
 | **ArkSD Audio Separate** | Seed Audio 1.5 audio separation; up to 6 tracks (list) |
 | **ArkSD Audio Dub** | Seed Audio 1.5 video dubbing; audio, optional video, subtitles |
-| **ArkSD Save Audio** | Save audio as mp3 / flac / ogg_opus; accepts a list |
+| **ArkSD Save Audio** | Save audio as mp3 / flac / wav / ogg_opus; accepts a list |
 | **ArkSD Save Subtitle** | Save subtitles as srt / jsonl, format auto-detected |
 | **ArkSD Load Image** | Load an image from any folder, dropdown with thumbnails |
 | **ArkSD Load Audio** | Load audio from any folder, dropdown with icons and a player |
@@ -255,9 +255,10 @@ download every artifact in the same execution.
 ### ArkSD Save Audio
 
 - Accepts an `AUDIO` **list** and writes every track in one run.
-- Formats are `mp3` / `flac` / `ogg_opus`, defaulting to `mp3` + `V0`. The
-  `quality` input follows the format: `flac` is lossless and has none, while
-  `mp3` and `ogg_opus` each show only their valid levels.
+- Formats are `mp3` / `flac` / `wav` / `ogg_opus`, defaulting to `mp3` + `V0`. The
+  `quality` input follows the format: `flac` and `wav` are lossless and have none,
+  while `mp3` and `ogg_opus` each show only their valid levels.
+- `wav` is 16-bit PCM and lossless.
 - Separated tracks get a type suffix, e.g. `audio/ComfyUI-sfx_00001.mp3`.
 - `ogg_opus` is resampled to 48000 Hz automatically.
 

@@ -50,7 +50,7 @@ def test_save_audio_format_is_dynamic_combo():
     fmt = next(i for i in schema.inputs if i.id == "format")
     assert isinstance(fmt, io.DynamicCombo.Input)
     keys = [o.key for o in fmt.options]
-    assert keys == ["mp3", "flac", "ogg_opus"]
+    assert keys == ["mp3", "flac", "wav", "ogg_opus"]
 
 
 def test_flac_option_has_no_quality():
@@ -58,6 +58,13 @@ def test_flac_option_has_no_quality():
     fmt = next(i for i in schema.inputs if i.id == "format")
     flac = next(o for o in fmt.options if o.key == "flac")
     assert flac.inputs == []
+
+
+def test_wav_option_has_no_quality():
+    schema = audio_save.ArkSD_SaveAudio.define_schema()
+    fmt = next(i for i in schema.inputs if i.id == "format")
+    wav = next(o for o in fmt.options if o.key == "wav")
+    assert wav.inputs == []
 
 
 def test_mp3_and_opus_have_their_own_quality_options():
@@ -88,3 +95,19 @@ def test_resolve_format_unwraps_list_valued_fields():
 
 def test_resolve_format_unwraps_list_of_dict_with_list_fields():
     assert audio_save.resolve_format([{"format": ["ogg_opus"], "quality": ["128k"]}]) == ("ogg_opus", "128k")
+
+
+def test_encode_wav_is_16_bit_pcm():
+    """wav is lossless PCM, so it round-trips the waveform without a codec."""
+    import io as _io
+    import wave
+
+    import torch
+
+    waveform = torch.zeros(2, 1000)
+    payload = audio_save._encode_audio(waveform, 44100, "wav", None)
+    with wave.open(_io.BytesIO(payload), "rb") as handle:
+        assert handle.getnchannels() == 2
+        assert handle.getsampwidth() == 2
+        assert handle.getframerate() == 44100
+        assert handle.getnframes() == 1000
