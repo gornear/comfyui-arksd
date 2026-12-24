@@ -365,3 +365,20 @@ def test_seedance_26_nodes_registered():
     assert package.NODE_CLASS_MAPPINGS["ArkSD_Seedance26Frames"].__name__ == nodes_video.ArkSDSeedance26Frames.__name__
     assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Seedance26"] == "ArkSD Seedance 2.6"
     assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Seedance26Frames"] == "ArkSD Seedance 2.6 Frames"
+
+
+def test_seedance_26_flash_spec():
+    spec = MODELS["seedance_2_6_flash"]
+    assert spec.model_id == "doubao-seedance-2-6-flash-261215"
+    assert spec.resolutions == ["480p", "720p", "1080p"]
+    assert spec.default_resolution == "480p"
+    assert spec.duration_min == 4
+    assert spec.duration_max == 30
+    assert spec.duration_default == 5
+    assert spec.max_images == 10
+    assert spec.max_videos == 5
+    assert spec.max_audios == 5
+    assert spec.supports_output_format is True
+    assert spec.supports_draft is False
+    assert spec.supports_task_type is False
+    assert spec.supports_web_search is True
