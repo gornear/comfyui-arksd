@@ -24,7 +24,7 @@
 
 - **ArkSD Load Image / Audio / Video**：从任意文件夹加载素材，支持递归子目录、下拉列表带缩略图，方便按项目整理引用
 - **ArkSD Save Video**：保存时视频/音频可各自选 **copy（默认，直出）/ h264 / h265 / av1** 与 **copy（默认，直出）/ flac / mp3 / aac**，容器 mp4 或 mkv —— 专治 Resolve 不认 aac 的问题
-- **Seedance 2.6**、**2.5**、**2.5 Flash**、**2.0**、**2.0 Fast**、**2.0 Mini** 各自独立的节点
+- **Seedance 2.6**、**2.6 Flash**、**2.5**、**2.5 Flash**、**2.0**、**2.0 Fast**、**2.0 Mini** 各自独立的节点
 - **Seed Audio 1.5** 音频生成：**文生音频**、**多模态参考生音频**（音频 / 图片 / 视频参考）、**音频分轨**（最多 6 条音轨）、**视频翻配**（30 语种，自动翻译或按字幕配音）
 - 音频节点可输出字幕（SRT / JSONL），并配 **ArkSD Save Audio**（mp3 / flac / wav / ogg_opus）与 **ArkSD Save Subtitle** 落盘
 - 参考素材支持**素材 ID**、公网 URL，或 ComfyUI 本地图片
@@ -112,6 +112,7 @@ git pull
 | **ArkSD Seedance 2.5 Flash** | 画质接近 2.5，速度约两倍、价格更低，仅 480p/720p |
 | **ArkSD Seedance 2.6** | Seedance 2.6 生成，无 480p、无样片模式，支持联网搜索（720p/1080p/4k） |
 | **ArkSD Seedance 2.6 Frames** | 2.6 首帧 / 首尾帧生视频；两张都空时等同文生视频 |
+| **ArkSD Seedance 2.6 Flash** | 2.6 的性价比版本，更快更便宜，480p/720p/1080p |
 | **ArkSD Seedance 2.0** | Seedance 2.0 生成（支持 4k） |
 | **ArkSD Seedance 2.0 Fast** | 更快更便宜，仅 480p/720p |
 | **ArkSD Seedance 2.0 Mini** | 成本最低，仅 480p/720p |
@@ -326,7 +327,7 @@ ArkSD 节点可以从**任意文件夹**读取（默认 `input/`）：
 | 限制 | 音频 |
 |---|---|
 | 体积 | 30 MB |
-| 时长 | Seedance 2.0 / Fast / Mini：15 秒<br>Seedance 2.5 / 2.5 Flash / 2.6：30 秒 |
+| 时长 | Seedance 2.0 / Fast / Mini：15 秒<br>Seedance 2.5 / 2.5 Flash / 2.6 / 2.6 Flash：30 秒 |
 | 编码 | 16-bit PCM WAV，再 base64 |
 
 超出任一限制都会在请求发出前被拒绝，错误信息里会写明真实限额。要用更长或更大
@@ -365,6 +366,7 @@ WAV 不压缩，所以即使时长没超限，特别长的片段也可能先撞�
 |---|---|---|---|
 | Seedance 2.5 | 30 | 10 | 10 |
 | Seedance 2.6 | 30 | 10 | 10 |
+| Seedance 2.6 Flash | 10 | 5 | 5 |
 | Seedance 2.5 Flash | 10 | 5 | 5 |
 | Seedance 2.0 / Fast / Mini | 9 | 3 | 3 |
 

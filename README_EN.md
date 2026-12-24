@@ -27,7 +27,7 @@ reference-to-audio, audio separation, and video dubbing**.
 
 - **ArkSD Load Image / Audio / Video**: load material from any folder, with subfolder recursion and a thumbnail per row, so references can be kept in per-project folders
 - **ArkSD Save Video**: pick the audio codec when saving — **flac (default, 16-bit lossless)**, **mp3**, or **aac** — in an mp4 or mkv container. Built for Resolve users whose editor will not open an aac track.
-- Seedance **2.6**, **2.5**, **2.5 Flash**, **2.0**, **2.0 Fast**, and **2.0 Mini** as separate nodes
+- Seedance **2.6**, **2.6 Flash**, **2.5**, **2.5 Flash**, **2.0**, **2.0 Fast**, and **2.0 Mini** as separate nodes
 - **Seed Audio 1.5** generation: **text-to-audio**, **multimodal reference-to-audio** (audio / image / video references), **audio separation** (up to 6 tracks), and **video dubbing** (30 languages, auto-translate or dub to a subtitle file)
 - Audio nodes return subtitles (SRT / JSONL) and pair with **ArkSD Save Audio** (mp3 / flac / wav / ogg_opus) and **ArkSD Save Subtitle** to write them to disk
 - Reference input by **asset id**, public URL, or a local ComfyUI image
@@ -119,6 +119,7 @@ value. Disconnect it, or turn `return_last_frame` on.
 | **ArkSD Seedance 2.5 Flash** | Quality close to 2.5, roughly twice the speed and cheaper, 480p/720p only |
 | **ArkSD Seedance 2.6** | Seedance 2.6 generation, no 480p and no draft mode, with web search (720p/1080p/4k) |
 | **ArkSD Seedance 2.6 Frames** | 2.6 first-frame and first/last-frame generation; both empty means text-to-video |
+| **ArkSD Seedance 2.6 Flash** | The value version of 2.6: faster and cheaper, 480p/720p/1080p |
 | **ArkSD Seedance 2.0** | Seedance 2.0 generation (supports 4k) |
 | **ArkSD Seedance 2.0 Fast** | Cheaper and faster, 480p/720p |
 | **ArkSD Seedance 2.0 Mini** | Lowest cost, 480p/720p |
@@ -362,7 +363,7 @@ only when it passes both gates:
 | Gate | Audio |
 |---|---|
 | Size | 30 MB |
-| Duration | Seedance 2.0 / Fast / Mini: 15 s<br>Seedance 2.5 / 2.5 Flash / 2.6: 30 s |
+| Duration | Seedance 2.0 / Fast / Mini: 15 s<br>Seedance 2.5 / 2.5 Flash / 2.6 / 2.6 Flash: 30 s |
 | Encoding | 16-bit PCM WAV, then base64 |
 
 Anything over a limit is refused before the request is sent, with the real
@@ -406,6 +407,7 @@ Reference limits per model:
 |---|---|---|---|
 | Seedance 2.5 | 30 | 10 | 10 |
 | Seedance 2.6 | 30 | 10 | 10 |
+| Seedance 2.6 Flash | 10 | 5 | 5 |
 | Seedance 2.5 Flash | 10 | 5 | 5 |
 | Seedance 2.0 / Fast / Mini | 9 | 3 | 3 |
 
