@@ -393,3 +393,19 @@ def test_seedance_26_flash_node_schema():
     assert "omni_reference_task_type" not in by_id
     assert "output_format" in by_id
     assert "web_search" in by_id
+
+
+def test_seedance_26_flash_node_registered():
+    import importlib.util
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "arksd_package", root / "__init__.py", submodule_search_locations=[str(root)]
+    )
+    package = importlib.util.module_from_spec(spec)
+    sys.modules["arksd_package"] = package
+    spec.loader.exec_module(package)
+    assert package.NODE_CLASS_MAPPINGS["ArkSD_Seedance26Flash"].__name__ == nodes_video.ArkSDSeedance26Flash.__name__
+    assert package.NODE_DISPLAY_NAME_MAPPINGS["ArkSD_Seedance26Flash"] == "ArkSD Seedance 2.6 Flash"

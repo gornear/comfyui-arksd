@@ -38,6 +38,7 @@ try:
         ArkSDSeedance25Frames,
         ArkSDSeedance26,
         ArkSDSeedance26Frames,
+        ArkSDSeedance26Flash,
     )
 
     NODE_CLASS_MAPPINGS.update(
@@ -47,6 +48,7 @@ try:
             "ArkSD_Seedance25Frames": ArkSDSeedance25Frames,
             "ArkSD_Seedance26": ArkSDSeedance26,
             "ArkSD_Seedance26Frames": ArkSDSeedance26Frames,
+            "ArkSD_Seedance26Flash": ArkSDSeedance26Flash,
             "ArkSD_Seedance20": ArkSDSeedance20,
             "ArkSD_Seedance20Fast": ArkSDSeedance20Fast,
             "ArkSD_Seedance20Mini": ArkSDSeedance20Mini,
@@ -59,6 +61,7 @@ try:
             "ArkSD_Seedance25Frames": "ArkSD Seedance 2.5 Frames",
             "ArkSD_Seedance26": "ArkSD Seedance 2.6",
             "ArkSD_Seedance26Frames": "ArkSD Seedance 2.6 Frames",
+            "ArkSD_Seedance26Flash": "ArkSD Seedance 2.6 Flash",
             "ArkSD_Seedance20": "ArkSD Seedance 2.0",
             "ArkSD_Seedance20Fast": "ArkSD Seedance 2.0 Fast",
             "ArkSD_Seedance20Mini": "ArkSD Seedance 2.0 Mini",
