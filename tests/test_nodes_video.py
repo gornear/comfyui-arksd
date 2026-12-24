@@ -382,3 +382,14 @@ def test_seedance_26_flash_spec():
     assert spec.supports_draft is False
     assert spec.supports_task_type is False
     assert spec.supports_web_search is True
+
+
+def test_seedance_26_flash_node_schema():
+    schema = nodes_video.ArkSDSeedance26Flash.define_schema()
+    by_id = {i.id: i for i in schema.inputs}
+    assert by_id["resolution"].options == ["480p", "720p", "1080p"]
+    assert by_id["resolution"].default == "480p"
+    assert "draft" not in by_id
+    assert "omni_reference_task_type" not in by_id
+    assert "output_format" in by_id
+    assert "web_search" in by_id

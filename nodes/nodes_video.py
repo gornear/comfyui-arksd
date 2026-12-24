@@ -813,6 +813,36 @@ class ArkSDSeedance26Frames(io.ComfyNode):
         return await _submit_and_collect(spec, params, body)
 
 
+class ArkSDSeedance26Flash(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        spec = MODELS["seedance_2_6_flash"]
+        return io.Schema(
+            node_id="ArkSD_Seedance26Flash",
+            display_name="ArkSD Seedance 2.6 Flash",
+            category="api node/ArkSD",
+            description=(
+                "Doubao Seedance 2.6 Flash video generation. Faster and cheaper "
+                "than Seedance 2.6, 480p/720p/1080p output. Up to 10 images, "
+                "5 videos and 5 audio references. No draft mode."
+            ),
+            inputs=[
+                *_common_inputs(spec),
+                io.Combo.Input(
+                    "output_format",
+                    options=OUTPUT_FORMATS,
+                    default="mp4",
+                    tooltip="mp4 for compatibility, mov for high color fidelity post work.",
+                ),
+            ],
+            outputs=_outputs(),
+        )
+
+    @classmethod
+    async def execute(cls, **kwargs) -> io.NodeOutput:
+        return await _run(MODELS["seedance_2_6_flash"], _collect_kwargs(kwargs))
+
+
 class ArkSDSeedance20(io.ComfyNode):
     @classmethod
     def define_schema(cls):
